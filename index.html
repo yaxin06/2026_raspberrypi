@@ -1,453 +1,3060 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Raspberry Pi + MPU6050 微型地震儀互動式成果展示網頁，適合 GitHub Pages 部署與課堂展示。" />
-  <title>Raspberry Pi 微型地震儀｜互動成果展示</title>
-  <link rel="stylesheet" href="assets/styles.css" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>地震學 × Raspberry Pi 微型地震儀｜統合互動展示站</title>
+  <style>
+    :root {
+      --bg:#07111f;
+      --panel:#0d1b31;
+      --panel2:#11243e;
+      --text:#f4f8ff;
+      --muted:#bdd0e8;
+      --line:rgba(255,255,255,.16);
+      --cyan:#66d9ef;
+      --green:#9de2b9;
+      --gold:#ffcf70;
+      --orange:#ff9f6e;
+      --red:#ff6b6b;
+      --shadow:0 30px 90px rgba(0,0,0,.42);
+      --max:1240px;
+      --radius:28px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","Microsoft JhengHei",sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 10% 8%,rgba(102,217,239,.23),transparent 28%),
+        radial-gradient(circle at 88% 16%,rgba(157,226,185,.16),transparent 30%),
+        radial-gradient(circle at 72% 70%,rgba(255,207,112,.12),transparent 36%),
+        linear-gradient(135deg,#06101d,#101d33 54%,#07111f);
+      line-height:1.75;
+      overflow-x:hidden;
+    }
+    body::before{
+      content:"";
+      position:fixed; inset:0; pointer-events:none; z-index:-1;
+      background-image:
+        linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+        linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+      background-size:42px 42px;
+      mask-image:radial-gradient(circle at 50% 20%,black,transparent 88%);
+      opacity:.45;
+    }
+    a{color:var(--cyan);text-decoration:none}
+    a:hover{text-decoration:underline}
+    .progress{position:fixed;left:0;top:0;height:4px;width:0;z-index:999;background:linear-gradient(90deg,var(--cyan),var(--green),var(--gold));box-shadow:0 0 18px rgba(102,217,239,.7)}
+    .nav{
+      position:sticky;top:0;z-index:100;
+      backdrop-filter:blur(18px);
+      background:rgba(7,17,31,.76);
+      border-bottom:1px solid var(--line);
+    }
+    .nav-inner{max-width:var(--max);margin:auto;padding:12px 22px;display:flex;justify-content:space-between;align-items:center;gap:16px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:950;letter-spacing:.04em}
+    .brand-mark{width:34px;height:34px;border-radius:13px;background:conic-gradient(from 210deg,var(--cyan),var(--green),var(--gold),var(--orange),var(--cyan));box-shadow:0 0 28px rgba(102,217,239,.45);position:relative}
+    .brand-mark::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#08111f;border:1px solid rgba(255,255,255,.28)}
+    .nav-links{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .nav-links a,.chip{
+      color:var(--muted);font-size:14px;padding:8px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.055);
+    }
+    .nav-links a:hover,.nav-links a.active{color:var(--text);background:rgba(102,217,239,.12);border-color:rgba(102,217,239,.34);text-decoration:none}
+    .hero{max-width:var(--max);margin:auto;min-height:86vh;padding:90px 22px 54px;display:grid;grid-template-columns:1.05fr .95fr;gap:28px;align-items:center}
+    .kicker{display:inline-flex;align-items:center;gap:8px;color:#dffbff;background:rgba(102,217,239,.09);border:1px solid rgba(102,217,239,.32);border-radius:999px;padding:7px 13px;font-size:14px;margin-bottom:18px}
+    h1,h2,h3{line-height:1.18}
+    h1{font-size:clamp(42px,7vw,82px);letter-spacing:-.065em;margin:0 0 18px}
+    .grad{background:linear-gradient(110deg,#fff,#bfeeff 32%,#d9ffe4 58%,#ffdf98 100%);-webkit-background-clip:text;color:transparent}
+    .lead{font-size:18px;color:var(--muted);max-width:780px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+    .btn{display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 18px;background:linear-gradient(135deg,var(--cyan),var(--green));color:#06101d;font-weight:900;cursor:pointer;box-shadow:0 16px 34px rgba(102,217,239,.23);transition:.2s;text-decoration:none}
+    .btn:hover{transform:translateY(-2px);text-decoration:none}
+    .btn.ghost{background:rgba(255,255,255,.07);color:var(--text);border:1px solid var(--line);box-shadow:none}
+    .hero-panel{border:1px solid var(--line);border-radius:34px;background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.045));box-shadow:var(--shadow);padding:24px;overflow:hidden;position:relative}
+    .hero-panel::before{content:"";position:absolute;width:370px;height:370px;border-radius:50%;background:radial-gradient(circle,rgba(102,217,239,.23),transparent 65%);right:-120px;top:-130px}
+    .bridge{position:relative;display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-top:14px}
+    .bridge-card{min-height:178px;border-radius:24px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.18);padding:18px}
+    .bridge-card h3{margin:0 0 8px}
+    .arrow{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--cyan),var(--gold));color:#07111f;font-size:28px;font-weight:950;box-shadow:0 0 30px rgba(255,207,112,.24)}
+    .tags{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+    .stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:18px}
+    .stat{border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.055);border-radius:20px;padding:15px}
+    .stat b{display:block;font-size:24px;color:#fafdff}
+    .stat span{font-size:13px;color:var(--muted)}
+    .connector{max-width:var(--max);margin:auto;padding:36px 22px 18px}
+    .connector-card{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(135deg,rgba(102,217,239,.10),rgba(157,226,185,.08),rgba(255,207,112,.08));padding:26px;box-shadow:0 18px 52px rgba(0,0,0,.2)}
+    .connector-card h2{margin:0 0 10px;font-size:clamp(28px,4vw,44px)}
+    .mini-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:16px}
+    .mini{border:1px solid rgba(255,255,255,.13);border-radius:18px;background:rgba(0,0,0,.15);padding:15px;color:var(--muted)}
+    .mini b{display:block;color:var(--text)}
+    .page{max-width:var(--max);margin:auto;padding:54px 22px;min-height:100vh}
+    .page-head{display:flex;justify-content:space-between;align-items:end;gap:18px;margin-bottom:16px}
+    .page-head h2{font-size:clamp(32px,4.8vw,58px);margin:0;letter-spacing:-.045em}
+    .page-head p{margin:8px 0 0;color:var(--muted);max-width:720px}
+    .toolbar{display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .frame-shell{
+      border:1px solid rgba(255,255,255,.18);
+      border-radius:30px;
+      background:rgba(255,255,255,.055);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      min-height:78vh;
+    }
+    .frame-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.13);background:rgba(0,0,0,.19)}
+    .dots{display:flex;gap:7px}
+    .dot{width:12px;height:12px;border-radius:50%;background:var(--red)}
+    .dot:nth-child(2){background:var(--gold)} .dot:nth-child(3){background:var(--green)}
+    .frame-title{font-weight:850;color:#eafaff;font-size:14px}
+    iframe{width:100%;height:78vh;border:0;display:block;background:#fff}
+    .code-preview{max-width:var(--max);margin:auto;padding:10px 22px 62px}
+    details{border:1px solid var(--line);border-radius:24px;background:rgba(255,255,255,.06);overflow:hidden}
+    summary{cursor:pointer;padding:18px 22px;font-weight:900;color:#eafaff;background:rgba(102,217,239,.08)}
+    pre{margin:0;max-height:420px;overflow:auto;padding:22px;background:#08101c;color:#dff8ff;font-size:13px;line-height:1.55}
+    code{font-family:"SFMono-Regular",Consolas,"Liberation Mono",monospace}
+    footer{max-width:var(--max);margin:auto;padding:46px 22px 70px;border-top:1px solid var(--line);color:var(--muted)}
+    .float{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:110}
+    .float button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.12);color:var(--text);backdrop-filter:blur(14px);cursor:pointer}
+    @media(max-width:930px){
+      .hero{grid-template-columns:1fr;min-height:auto;padding-top:58px}
+      .bridge{grid-template-columns:1fr}
+      .arrow{margin:auto;transform:rotate(90deg)}
+      .mini-grid,.stat-grid{grid-template-columns:1fr}
+      .page-head{flex-direction:column;align-items:start}
+      .toolbar{justify-content:flex-start}
+      .nav-links{display:none}
+      iframe{height:76vh}
+    }
+  </style>
 </head>
 <body>
-  <header class="topbar" id="top">
-    <a class="brand" href="#top" aria-label="回到首頁">
-      <span class="brand-icon">⌁</span>
-      <span>Raspberry Pi 微型地震儀</span>
-    </a>
-    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">☰</button>
-    <nav class="nav-menu" id="navMenu" aria-label="主要導覽">
-      <a href="#idea">先看懂</a>
-      <a href="#simulator">互動模擬</a>
-      <a href="#wiring">接線</a>
-      <a href="#steps">建置流程</a>
-      <a href="#code">程式邏輯</a>
-      <a href="#report">成果報告</a>
-      <a href="#github">部署</a>
-    </nav>
+  <div class="progress" id="progress"></div>
+  <nav class="nav">
+    <div class="nav-inner">
+      <div class="brand"><span class="brand-mark"></span><span>SEISMOLOGY × RASPBERRY PI</span></div>
+      <div class="nav-links">
+        <a href="#home">首頁</a>
+        <a href="#bridge">統合主線</a>
+        <a href="#seismology">版面一：地震學</a>
+        <a href="#raspberrypi">版面二：Raspberry Pi</a>
+        <a href="#code">主程式</a>
+      </div>
+    </div>
+  </nav>
+
+  <header class="hero" id="home">
+    <div>
+      <div class="kicker">🌏 期末成果統合 · Interactive Exhibition Website</div>
+      <h1><span class="grad">地震學理論</span><br>連結 <span class="grad">Raspberry Pi 實作</span></h1>
+      <p class="lead">
+        這份統合版將你原本的「地震學學習回顧互動網頁」與「Raspberry Pi 微型地震儀成果展示網頁」整合成雙版面網站：
+        版面一負責說明地震學概念、野外觀測與案例分析；版面二負責展示 Raspberry Pi、MPU6050、LED、蜂鳴器、Discord Webhook 與成果影片。
+      </p>
+      <div class="actions">
+        <a class="btn" href="#seismology">進入地震學版面</a>
+        <a class="btn ghost" href="#raspberrypi">進入 Raspberry Pi 版面</a>
+        <a class="btn ghost" href="#bridge">查看統合主線</a>
+      </div>
+      <div class="tags">
+        <span class="chip">走時曲線</span><span class="chip">震源機制</span><span class="chip">SmartSolo</span><span class="chip">MPU6050</span><span class="chip">PGA</span><span class="chip">Discord 警報</span>
+      </div>
+    </div>
+    <div class="hero-panel">
+      <div class="bridge">
+        <div class="bridge-card">
+          <h3>版面一：地震學回顧</h3>
+          <p>用震波走時、折射、反射、震源機制與嘉義大埔案例，說明「地震訊號如何被觀測與解釋」。</p>
+        </div>
+        <div class="arrow">→</div>
+        <div class="bridge-card">
+          <h3>版面二：微型地震儀</h3>
+          <p>用 Raspberry Pi 加上 MPU6050 感測加速度，透過 LED、蜂鳴器與 Discord 呈現預警系統成果。</p>
+        </div>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><b>2</b><span>互動版面相互連結</span></div>
+        <div class="stat"><b>1</b><span>成果展示入口整合</span></div>
+        <div class="stat"><b>3級</b><span>震動門檻與聲光反應</span></div>
+        <div class="stat"><b>PGA</b><span>最大合成加速度紀錄</span></div>
+      </div>
+    </div>
   </header>
 
-  <main>
-    <section class="hero section-pad">
-      <div class="hero-text">
-        <p class="kicker">Raspberry Pi × MPU6050 × LED × 蜂鳴器 × Discord</p>
-        <h1>把「晃動」變成<br>看得見、聽得到、傳得出去的地震儀</h1>
-        <p class="hero-lead">這份網頁把你的地震儀專題改成更美觀、也更容易理解的成果展示版。老師、同學或家長不用先懂程式，也能照著「感測 → 計算 → 判斷 → 警報」看懂整套系統。</p>
-        <div class="hero-actions">
-          <a class="btn btn-primary" href="#simulator">開始互動模擬</a>
-          <a class="btn btn-secondary" href="main_seismic_station.py" download>下載 Raspberry Pi 主程式</a>
-        </div>
+  <section class="connector" id="bridge">
+    <div class="connector-card">
+      <h2>統合主線：從「理解地震」到「製作地震儀」</h2>
+      <p>
+        地震學版面回答的是：震波、斷層與觀測資料如何幫助我們理解地震；Raspberry Pi 版面回答的是：如何把這些概念轉成可展示的感測、判斷與警報系統。
+        因此兩個版面不是分開的作業，而是一條完整的學習路徑。
+      </p>
+      <div class="mini-grid">
+        <div class="mini"><b>1. 地震訊號</b>由震波與地動紀錄出發，理解資料背後的物理意義。</div>
+        <div class="mini"><b>2. 感測資料</b>用 MPU6050 讀取三軸加速度，轉成可判讀的數值。</div>
+        <div class="mini"><b>3. 門檻判斷</b>以 PGA 與三級門檻控制 LED、蜂鳴器與雲端推播。</div>
+        <div class="mini"><b>4. 成果展示</b>以互動式網頁整合理論、程式、影片、困難與解決方案。</div>
       </div>
-
-      <aside class="hero-card" aria-label="目前模擬狀態">
-        <div class="status-row">
-          <span class="status-light" id="heroLight"></span>
-          <div>
-            <strong id="heroStatus">L0 安全待命</strong>
-            <small>目前網頁模擬狀態</small>
-          </div>
-        </div>
-        <div class="seismo-visual" aria-hidden="true">
-          <div class="earth"></div>
-          <div class="wave wave-a"></div>
-          <div class="wave wave-b"></div>
-          <div class="sensor-chip">MPU6050</div>
-        </div>
-        <div class="spec-grid">
-          <div><b>GPIO18</b><span>LED 警示燈</span></div>
-          <div><b>GPIO24</b><span>蜂鳴器</span></div>
-          <div><b>0x68</b><span>I2C 位址</span></div>
-          <div><b>25 Hz</b><span>採樣概念</span></div>
-        </div>
-      </aside>
-    </section>
-
-    <section class="section" id="idea">
-      <div class="section-title center">
-        <p class="kicker">One-minute Understanding</p>
-        <h2>先用 1 分鐘看懂這台地震儀</h2>
-        <p>這不是正式地震預警站，而是一個很適合教學展示的微型地震儀原型：它會量測震動、計算強度、分級，最後用燈光、聲音與 Discord 訊息做出警報。</p>
+      <div class="actions">
+        <a class="btn" href="#seismology">先看地震學概念</a>
+        <a class="btn ghost" href="#raspberrypi">再看實作成果</a>
       </div>
+    </div>
+  </section>
 
-      <div class="flow-cards">
-        <article class="flow-card">
-          <span class="num">1</span>
-          <h3>感測</h3>
-          <p>MPU6050 量到 X、Y、Z 三個方向的加速度，就像幫桌面裝上一個「震動感覺器」。</p>
-        </article>
-        <article class="flow-card">
-          <span class="num">2</span>
-          <h3>計算</h3>
-          <p>程式把三軸數值合在一起，得到合成加速度。數值越大，代表裝置晃得越明顯。</p>
-        </article>
-        <article class="flow-card">
-          <span class="num">3</span>
-          <h3>判斷</h3>
-          <p>系統用 L1、L2、L3 三個門檻判斷震動等級，避免每個小雜訊都變成警報。</p>
-        </article>
-        <article class="flow-card">
-          <span class="num">4</span>
-          <h3>警報</h3>
-          <p>超過門檻後，LED 會亮、蜂鳴器會叫，也能透過 Discord Webhook 發送警報訊息。</p>
-        </article>
+  <section class="page" id="seismology">
+    <div class="page-head">
+      <div>
+        <span class="chip">PAGE 01</span>
+        <h2>地震學學習回顧版面</h2>
+        <p>此版面嵌入你上傳的地震學互動網頁，保留原本的學習地圖、章節核心、SmartSolo、嘉義大埔案例、反思與測驗。</p>
       </div>
-
-      <div class="simple-note">
-        <b>一句話版：</b>MPU6050 負責「感覺晃動」，Raspberry Pi 負責「計算和判斷」，LED、蜂鳴器、Discord 負責「提醒人」。
+      <div class="toolbar">
+        <a class="btn ghost" href="#raspberrypi">連到 Raspberry Pi 版面</a>
+        <button class="btn" onclick="openFrame('seismoFrame')">獨立開啟此版面</button>
       </div>
-    </section>
-
-    <section class="section simulator-section" id="simulator">
-      <div class="section-title">
-        <p class="kicker">Interactive Simulator</p>
-        <h2>互動式地震儀模擬器</h2>
-        <p>這一區可以直接拿來上台展示。先按「開始」，再拖動震動強度，或按下 L1、L2、L3 事件按鈕，觀察波形、PGA、LED、蜂鳴器和警報紀錄如何一起改變。</p>
+    </div>
+    <div class="frame-shell">
+      <div class="frame-top">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="frame-title">地震學學習回顧｜互動式網頁</div>
+        <a class="chip" href="#raspberrypi">下一版面 →</a>
       </div>
+      <iframe id="seismoFrame" title="地震學學習回顧互動網頁" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-Hant&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+  &lt;title&gt;地震學學習回顧｜互動式網頁&lt;/title&gt;
+  &lt;style&gt;
+    :root{
+      --bg:#08111f;
+      --bg2:#101a2f;
+      --card:rgba(255,255,255,.095);
+      --card2:rgba(255,255,255,.145);
+      --line:rgba(255,255,255,.17);
+      --text:#f3f7ff;
+      --muted:#b9c7df;
+      --accent:#66d9ef;
+      --accent2:#9de2b9;
+      --accent3:#ffcf70;
+      --accent4:#ff8d7a;
+      --deep:#06101d;
+      --shadow: 0 24px 70px rgba(0,0,0,.38);
+      --radius:24px;
+      --max:1180px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      color:var(--text);
+      font-family:-apple-system,BlinkMacSystemFont,&quot;Segoe UI&quot;,&quot;Noto Sans TC&quot;,&quot;PingFang TC&quot;,&quot;Microsoft JhengHei&quot;,sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(102,217,239,.20), transparent 30%),
+        radial-gradient(circle at 88% 12%, rgba(157,226,185,.13), transparent 28%),
+        radial-gradient(circle at 76% 58%, rgba(255,207,112,.11), transparent 36%),
+        linear-gradient(145deg,#07101d 0%, #101a2f 52%, #0b1323 100%);
+      line-height:1.75;
+      overflow-x:hidden;
+    }
+    body::before{
+      content:&quot;&quot;;
+      position:fixed;
+      inset:0;
+      pointer-events:none;
+      opacity:.16;
+      background-image:
+        linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+      background-size:42px 42px;
+      mask-image:radial-gradient(circle at center, black, transparent 85%);
+      z-index:-2;
+    }
+    a{color:var(--accent); text-decoration:none}
+    a:hover{text-decoration:underline}
+    .top-progress{
+      position:fixed; top:0; left:0; height:4px; width:0%;
+      z-index:9999;
+      background:linear-gradient(90deg,var(--accent),var(--accent2),var(--accent3));
+      box-shadow:0 0 18px rgba(102,217,239,.65);
+    }
+    .nav{
+      position:sticky; top:0; z-index:50;
+      backdrop-filter: blur(16px);
+      background:rgba(8,17,31,.72);
+      border-bottom:1px solid var(--line);
+    }
+    .nav-inner{
+      max-width:var(--max);
+      margin:auto;
+      padding:11px 22px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .brand{display:flex; align-items:center; gap:10px; font-weight:900; letter-spacing:.04em}
+    .brand-mark{
+      width:34px;height:34px;border-radius:12px;
+      background:conic-gradient(from 210deg,var(--accent),var(--accent2),var(--accent3),var(--accent));
+      box-shadow:0 0 22px rgba(102,217,239,.45);
+      position:relative;
+    }
+    .brand-mark::after{
+      content:&quot;&quot;;
+      position:absolute; inset:7px;
+      border-radius:50%;
+      background:var(--bg);
+      box-shadow:inset 0 0 0 2px rgba(255,255,255,.22);
+    }
+    .nav-links{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+    .nav-links a{
+      color:var(--muted);
+      font-size:14px;
+      padding:7px 10px;
+      border-radius:999px;
+      border:1px solid transparent;
+    }
+    .nav-links a:hover,.nav-links a.active{
+      color:var(--text);
+      border-color:rgba(102,217,239,.3);
+      background:rgba(102,217,239,.08);
+      text-decoration:none;
+    }
+    .hero{
+      max-width:var(--max);
+      margin:0 auto;
+      padding:86px 22px 38px;
+      display:grid;
+      grid-template-columns: 1.15fr .85fr;
+      gap:28px;
+      align-items:center;
+      min-height:660px;
+    }
+    .kicker{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 12px;
+      border:1px solid rgba(102,217,239,.34);
+      border-radius:999px;
+      background:rgba(102,217,239,.09);
+      color:#d7fbff;
+      font-size:14px;
+      margin-bottom:18px;
+    }
+    h1,h2,h3{line-height:1.2}
+    h1{
+      font-size:clamp(38px,7vw,78px);
+      margin:0 0 16px;
+      letter-spacing:-.06em;
+    }
+    .gradient-text{
+      background:linear-gradient(105deg,#fff 0%,#bdeeff 30%,#d7ffdf 58%,#ffd98f 100%);
+      -webkit-background-clip:text;
+      color:transparent;
+    }
+    .hero p{font-size:18px;color:var(--muted);max-width:760px}
+    .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+    .btn{
+      border:0;
+      color:#06101d;
+      background:linear-gradient(135deg,var(--accent),var(--accent2));
+      padding:12px 18px;
+      border-radius:999px;
+      font-weight:800;
+      cursor:pointer;
+      box-shadow:0 15px 34px rgba(102,217,239,.22);
+      transition:.2s ease;
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      text-decoration:none;
+    }
+    .btn:hover{transform:translateY(-2px); text-decoration:none}
+    .btn.ghost{
+      color:var(--text);
+      background:rgba(255,255,255,.08);
+      border:1px solid var(--line);
+      box-shadow:none;
+    }
+    .hero-card{
+      position:relative;
+      min-height:430px;
+      padding:24px;
+      border-radius:34px;
+      border:1px solid var(--line);
+      background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.045));
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+    .hero-card::before{
+      content:&quot;&quot;;
+      position:absolute;
+      width:360px;height:360px;border-radius:50%;
+      background:radial-gradient(circle,rgba(102,217,239,.27),transparent 65%);
+      right:-120px;top:-105px;
+    }
+    .quake-visual{
+      position:relative;
+      height:240px;
+      border-radius:25px;
+      background:
+        radial-gradient(circle at 30% 58%,rgba(255,207,112,.22),transparent 20%),
+        radial-gradient(circle at 70% 45%,rgba(102,217,239,.2),transparent 24%),
+        linear-gradient(180deg,rgba(255,255,255,.08),rgba(255,255,255,.025));
+      border:1px solid rgba(255,255,255,.13);
+      margin-bottom:18px;
+      overflow:hidden;
+    }
+    .wave{
+      position:absolute; left:7%; right:7%; top:48%;
+      height:2px; background:rgba(255,255,255,.22);
+    }
+    .wave svg{position:absolute; inset:-86px 0 auto 0; width:100%; height:170px}
+    .station{
+      position:absolute; bottom:28px; width:12px; height:40px;
+      border-radius:8px 8px 2px 2px;
+      background:linear-gradient(#fff,var(--accent));
+      box-shadow:0 0 18px rgba(102,217,239,.75);
+    }
+    .station.s1{left:16%}.station.s2{left:45%;height:58px}.station.s3{right:18%;height:48px}
+    .fault-line{
+      position:absolute; left:20%; top:48%;
+      width:70%; height:2px;
+      background:linear-gradient(90deg,transparent,var(--accent4),transparent);
+      transform:rotate(-16deg);
+      box-shadow:0 0 20px rgba(255,141,122,.65);
+    }
+    .meta-grid{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px;
+      position:relative;
+    }
+    .mini-stat{
+      padding:13px;
+      border:1px solid rgba(255,255,255,.13);
+      border-radius:18px;
+      background:rgba(0,0,0,.16);
+    }
+    .mini-stat b{display:block;font-size:22px}
+    .mini-stat span{color:var(--muted);font-size:13px}
+    section{
+      max-width:var(--max);
+      margin:0 auto;
+      padding:62px 22px;
+    }
+    .section-title{
+      display:flex;
+      justify-content:space-between;
+      gap:18px;
+      align-items:end;
+      margin-bottom:24px;
+    }
+    .section-title h2{
+      font-size:clamp(30px,4.3vw,52px);
+      margin:0;
+      letter-spacing:-.04em;
+    }
+    .section-title p{margin:8px 0 0;color:var(--muted);max-width:630px}
+    .tag{
+      display:inline-flex;align-items:center;gap:8px;
+      padding:8px 12px;border-radius:999px;
+      border:1px solid var(--line);background:rgba(255,255,255,.07);
+      color:var(--muted);font-size:13px;white-space:nowrap;
+    }
+    .grid{display:grid; gap:18px}
+    .grid.cols-3{grid-template-columns:repeat(3,1fr)}
+    .grid.cols-2{grid-template-columns:repeat(2,1fr)}
+    .card{
+      border:1px solid var(--line);
+      background:linear-gradient(180deg,rgba(255,255,255,.095),rgba(255,255,255,.045));
+      border-radius:var(--radius);
+      box-shadow:0 12px 40px rgba(0,0,0,.18);
+      padding:22px;
+      position:relative;
+      overflow:hidden;
+    }
+    .card:hover{border-color:rgba(102,217,239,.32)}
+    .card h3{margin:0 0 10px;font-size:23px}
+    .card p,.card li{color:var(--muted)}
+    .icon{
+      width:48px;height:48px;border-radius:16px;
+      display:grid;place-items:center;
+      background:rgba(102,217,239,.12);
+      border:1px solid rgba(102,217,239,.22);
+      font-size:24px;
+      margin-bottom:12px;
+    }
+    .timeline{
+      position:relative;
+      display:grid;
+      gap:14px;
+    }
+    .timeline::before{
+      content:&quot;&quot;;
+      position:absolute; left:24px; top:10px; bottom:10px; width:2px;
+      background:linear-gradient(var(--accent),var(--accent2),var(--accent3));
+      opacity:.6;
+    }
+    .t-item{
+      position:relative;
+      margin-left:58px;
+      padding:18px;
+      border:1px solid var(--line);
+      border-radius:22px;
+      background:rgba(255,255,255,.065);
+      cursor:pointer;
+      transition:.2s ease;
+    }
+    .t-item:hover,.t-item.open{background:rgba(102,217,239,.09);transform:translateX(3px)}
+    .t-item::before{
+      content:attr(data-num);
+      position:absolute; left:-48px; top:17px;
+      width:34px;height:34px;border-radius:50%;
+      display:grid;place-items:center;
+      background:var(--deep);
+      border:1px solid rgba(102,217,239,.45);
+      color:var(--accent);
+      font-weight:900;
+    }
+    .t-detail{display:none;color:var(--muted);margin-top:8px}
+    .t-item.open .t-detail{display:block}
+    .panel{
+      display:none;
+      animation:fade .3s ease;
+    }
+    .panel.active{display:block}
+    @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+    .tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}
+    .tab{
+      padding:9px 13px;border-radius:999px;border:1px solid var(--line);
+      background:rgba(255,255,255,.06); color:var(--muted); cursor:pointer;
+      font-weight:700;
+    }
+    .tab.active{color:#06101d;background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+    .controls{display:grid; gap:14px}
+    .control-row{display:grid;grid-template-columns:110px 1fr 70px;gap:12px;align-items:center;color:var(--muted)}
+    input[type=&quot;range&quot;]{width:100%;accent-color:#66d9ef}
+    input[type=&quot;number&quot;]{
+      width:100%; background:rgba(0,0,0,.24); color:var(--text);
+      border:1px solid var(--line); border-radius:12px; padding:8px;
+    }
+    .result{
+      border-radius:18px;
+      padding:16px;
+      background:rgba(0,0,0,.22);
+      border:1px solid rgba(102,217,239,.22);
+      color:#dcfbff;
+    }
+    .canvas-wrap{
+      border-radius:22px;
+      border:1px solid var(--line);
+      background:radial-gradient(circle at 50% 40%,rgba(255,255,255,.11),rgba(255,255,255,.025));
+      display:grid;
+      place-items:center;
+      min-height:300px;
+      position:relative;
+    }
+    canvas{max-width:100%}
+    .source-pill{
+      display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;
+      border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);
+      margin:4px;color:var(--muted);font-size:13px;
+    }
+    .checklist{display:grid; gap:10px}
+    .check{
+      display:flex;gap:12px;align-items:flex-start;
+      border:1px solid var(--line); border-radius:18px;
+      padding:14px;background:rgba(255,255,255,.05);
+      cursor:pointer; user-select:none;
+    }
+    .box{
+      min-width:24px;height:24px;border-radius:8px;border:1px solid rgba(255,255,255,.28);
+      display:grid;place-items:center;color:#06101d;font-weight:900;
+    }
+    .check.done .box{background:linear-gradient(135deg,var(--accent),var(--accent2));border-color:transparent}
+    .check.done .box::after{content:&quot;✓&quot;}
+    .progress-ring{
+      width:150px;height:150px;border-radius:50%;display:grid;place-items:center;margin:auto;
+      background:conic-gradient(var(--accent) 0deg, var(--accent2) var(--deg), rgba(255,255,255,.12) var(--deg));
+      box-shadow:0 0 36px rgba(102,217,239,.18);
+    }
+    .progress-ring::before{
+      content:attr(data-label);
+      width:106px;height:106px;border-radius:50%;
+      background:#091524; display:grid;place-items:center;
+      border:1px solid rgba(255,255,255,.1);
+      font-weight:900;font-size:28px;
+    }
+    .metrics{
+      display:grid; grid-template-columns:repeat(4,1fr); gap:14px;
+    }
+    .metric{
+      padding:18px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.065);
+    }
+    .metric b{font-size:28px;display:block;color:#eafaff}
+    .metric span{font-size:13px;color:var(--muted)}
+    .compare{
+      position:relative; overflow:hidden; border-radius:24px; border:1px solid var(--line);
+      min-height:280px; background:linear-gradient(135deg,rgba(102,217,239,.12),rgba(255,207,112,.10));
+    }
+    .land{
+      position:absolute; left:0; right:0; bottom:0; height:50%;
+      background:linear-gradient(180deg,rgba(157,226,185,.15),rgba(104,75,49,.36));
+      clip-path:polygon(0 42%,16% 35%,30% 52%,45% 43%,60% 58%,74% 46%,88% 54%,100% 40%,100% 100%,0 100%);
+    }
+    .uplift{
+      position:absolute; left:20%; width:60%; bottom:35%; height:35%;
+      background:radial-gradient(ellipse at center,rgba(255,207,112,.42),transparent 62%);
+      transform:translateY(var(--uplift));
+      transition:.2s ease;
+    }
+    .fault{
+      position:absolute; left:44%; bottom:0; width:5px; height:74%; transform:rotate(25deg);
+      background:linear-gradient(transparent,var(--accent4),transparent);
+      box-shadow:0 0 22px rgba(255,141,122,.7);
+    }
+    .badge-list{display:flex;gap:10px;flex-wrap:wrap}
+    .badge{
+      padding:8px 11px;border-radius:999px;background:rgba(255,255,255,.07);
+      border:1px solid var(--line);color:var(--muted);font-size:13px;
+    }
+    .quiz-card{display:none}
+    .quiz-card.active{display:block}
+    .choice{
+      width:100%;text-align:left;padding:13px 14px;margin:8px 0;border-radius:16px;
+      border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--text);
+      cursor:pointer;font-size:16px;
+    }
+    .choice.correct{border-color:rgba(157,226,185,.75);background:rgba(157,226,185,.16)}
+    .choice.wrong{border-color:rgba(255,141,122,.75);background:rgba(255,141,122,.14)}
+    .footer{
+      max-width:var(--max); margin:0 auto; padding:42px 22px 70px;
+      color:var(--muted); border-top:1px solid var(--line);
+    }
+    .small{font-size:13px;color:var(--muted)}
+    .floating-tools{
+      position:fixed;right:18px;bottom:18px;z-index:60;display:flex;flex-direction:column;gap:8px
+    }
+    .float-btn{
+      width:44px;height:44px;border-radius:50%;
+      background:rgba(255,255,255,.12);
+      border:1px solid var(--line);color:var(--text);cursor:pointer;
+      backdrop-filter:blur(12px);
+    }
+    .reflect-output{
+      min-height:120px;
+      background:rgba(0,0,0,.22);
+      border:1px solid var(--line);
+      border-radius:20px;
+      padding:16px;
+      color:#eafaff;
+      white-space:pre-wrap;
+    }
 
-      <div class="sim-grid">
-        <article class="panel monitor-panel">
-          <div class="panel-header">
-            <div>
-              <h3>即時波形與 PGA</h3>
-              <p>藍線 X 軸、綠線 Y 軸、黃線 Z 軸、白線 PGA</p>
-            </div>
-            <span class="run-pill" id="runState">已暫停</span>
-          </div>
-          <canvas id="waveCanvas" width="1000" height="360" aria-label="三軸加速度與PGA波形"></canvas>
-          <div class="metric-row">
-            <div class="metric big"><span>合成 PGA</span><strong id="pgaValue">0.00 g</strong><small id="pgaHint">等待啟動</small></div>
-            <div class="metric"><span>X 軸</span><strong id="xValue">0.00</strong><small>g</small></div>
-            <div class="metric"><span>Y 軸</span><strong id="yValue">0.00</strong><small>g</small></div>
-            <div class="metric"><span>Z 軸</span><strong id="zValue">1.00</strong><small>g</small></div>
-            <div class="metric"><span>最高值</span><strong id="maxValue">0.00</strong><small>g</small></div>
-          </div>
-        </article>
+    .callout{
+      border-left:4px solid var(--accent);
+      padding:16px 18px;
+      border-radius:18px;
+      background:rgba(102,217,239,.08);
+      color:#e9fbff;
+    }
+    .formula{
+      font-family: &quot;Times New Roman&quot;, Georgia, serif;
+      font-size: 20px;
+      color:#f7fcff;
+      letter-spacing:.02em;
+      margin:6px 0;
+    }
+    .two-col-list{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:12px 18px;
+      margin-top:12px;
+    }
+    .two-col-list div{
+      padding:12px 14px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.04);
+    }
+    .subtle-title{
+      font-size:14px;
+      letter-spacing:.08em;
+      text-transform:uppercase;
+      color:#dff8ff;
+      margin-bottom:10px;
+      opacity:.9;
+    }
+    .accordion{display:grid;gap:12px}
+    .acc-item{
+      border:1px solid var(--line);
+      border-radius:18px;
+      background:rgba(255,255,255,.05);
+      overflow:hidden;
+    }
+    .acc-head{
+      width:100%;
+      background:none;
+      border:0;
+      color:var(--text);
+      padding:16px 18px;
+      text-align:left;
+      font-size:17px;
+      font-weight:800;
+      cursor:pointer;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+    }
+    .acc-body{
+      display:none;
+      padding:0 18px 18px;
+      color:var(--muted);
+    }
+    .acc-item.open .acc-body{display:block}
+    .acc-item.open .acc-head{background:rgba(102,217,239,.08)}
+    .step-grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:14px;
+    }
+    .step{
+      padding:18px;
+      border-radius:20px;
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.055);
+      position:relative;
+    }
+    .step b.num{
+      display:inline-grid;
+      place-items:center;
+      width:28px;height:28px;border-radius:50%;
+      background:rgba(102,217,239,.16);
+      color:#dff8ff;
+      margin-bottom:10px;
+      font-size:14px;
+    }
+    .phase-table{display:grid;gap:10px}
+    .phase-row{
+      display:grid;
+      grid-template-columns:120px 1fr;
+      gap:14px;
+      padding:12px 14px;
+      border:1px solid var(--line);
+      border-radius:16px;
+      background:rgba(255,255,255,.05);
+    }
+    .phase-row b{color:#ecfbff}
+    .note-list{display:grid;gap:8px;margin:0;padding-left:18px}
 
-        <aside class="panel control-panel">
-          <div class="panel-header compact">
-            <h3>操作控制台</h3>
-            <button class="btn btn-primary small" id="toggleSim">開始</button>
-          </div>
+    @media(max-width:900px){
+      .hero{grid-template-columns:1fr;min-height:auto;padding-top:58px}
+      .grid.cols-3,.grid.cols-2,.metrics,.step-grid,.two-col-list{grid-template-columns:1fr}
+      .section-title{align-items:start;flex-direction:column}
+      .nav-links{display:none}
+      .control-row{grid-template-columns:90px 1fr 62px}
+      .phase-row{grid-template-columns:1fr}
+    }
+    @media print{
+      .nav,.floating-tools,.top-progress,.hero-actions,.tabs,.controls button,.choice{display:none!important}
+      body{background:#fff;color:#111}
+      .card,.hero-card,.t-item{box-shadow:none;border-color:#ccc;background:#fff;color:#111}
+      .muted,.card p,.card li,.small{color:#333}
+    }
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;top-progress&quot; id=&quot;topProgress&quot;&gt;&lt;/div&gt;
+  &lt;nav class=&quot;nav&quot;&gt;
+    &lt;div class=&quot;nav-inner&quot;&gt;
+      &lt;div class=&quot;brand&quot;&gt;&lt;span class=&quot;brand-mark&quot;&gt;&lt;/span&gt;&lt;span&gt;SEISMOLOGY REVIEW&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;nav-links&quot; id=&quot;navLinks&quot;&gt;
+        &lt;a href=&quot;#map&quot;&gt;學習地圖&lt;/a&gt;
+        &lt;a href=&quot;#chapter&quot;&gt;章節核心&lt;/a&gt;
+        &lt;a href=&quot;#field&quot;&gt;SmartSolo&lt;/a&gt;
+        &lt;a href=&quot;#case&quot;&gt;嘉義大埔&lt;/a&gt;
+        &lt;a href=&quot;#future&quot;&gt;反思與未來&lt;/a&gt;
+        &lt;a href=&quot;#quiz&quot;&gt;測驗&lt;/a&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/nav&gt;
 
-          <label class="control">
-            <span>震動強度</span>
-            <input id="ampSlider" type="range" min="0" max="3.2" step="0.01" value="0.15" />
-            <output id="ampOut">0.15 g</output>
-          </label>
-          <label class="control">
-            <span>背景雜訊</span>
-            <input id="noiseSlider" type="range" min="0" max="0.45" step="0.01" value="0.04" />
-            <output id="noiseOut">0.04 g</output>
-          </label>
-          <label class="control">
-            <span>震動方向</span>
-            <select id="axisMode">
-              <option value="horizontal">左右晃動：X/Y 較明顯</option>
-              <option value="vertical">上下跳動：Z 較明顯</option>
-              <option value="mixed">混合震動：三軸都有</option>
-            </select>
-          </label>
+  &lt;header class=&quot;hero&quot; id=&quot;top&quot;&gt;
+    &lt;div&gt;
+      &lt;div class=&quot;kicker&quot;&gt;🌏 地震學期末學習回顧 · Interactive Portfolio&lt;/div&gt;
+      &lt;h1&gt;&lt;span class=&quot;gradient-text&quot;&gt;從震波走時到防災實作&lt;/span&gt;&lt;/h1&gt;
+      &lt;p&gt;
+        這份互動式網頁把本學期的地震學學習整理成一條脈絡：
+        先用震波走時看見地球內部，再用震源機制理解斷層破裂，
+        最後透過 SmartSolo 野外觀測、嘉義大埔地震案例與演講反思，
+        連結到臺灣地震風險、防災與未來學習規劃。
+      &lt;/p&gt;
+      &lt;div class=&quot;hero-actions&quot;&gt;
+        &lt;a class=&quot;btn&quot; href=&quot;#map&quot;&gt;開始瀏覽&lt;/a&gt;
+        &lt;a class=&quot;btn ghost&quot; href=&quot;#quiz&quot;&gt;先做小測驗&lt;/a&gt;
+        &lt;button class=&quot;btn ghost&quot; onclick=&quot;window.print()&quot;&gt;列印 / 另存 PDF&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div style=&quot;margin-top:22px&quot;&gt;
+        &lt;span class=&quot;source-pill&quot;&gt;📘 Ch.3 地震學與地球構造&lt;/span&gt;
+        &lt;span class=&quot;source-pill&quot;&gt;🧭 Ch.4 地震、斷層與震源機制&lt;/span&gt;
+        &lt;span class=&quot;source-pill&quot;&gt;📡 SmartSolo 震測實驗&lt;/span&gt;
+        &lt;span class=&quot;source-pill&quot;&gt;📍 嘉義大埔 M6.4 地震&lt;/span&gt;
+        &lt;span class=&quot;source-pill&quot;&gt;🌐 防災外交與 AI 學習反思&lt;/span&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
 
-          <div class="quick-events">
-            <button class="event-btn l1" data-event="1">L1 輕微</button>
-            <button class="event-btn l2" data-event="2">L2 中度</button>
-            <button class="event-btn l3" data-event="3">L3 強烈</button>
-          </div>
+    &lt;div class=&quot;hero-card&quot;&gt;
+      &lt;div class=&quot;quake-visual&quot;&gt;
+        &lt;div class=&quot;fault-line&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;wave&quot;&gt;
+          &lt;svg viewBox=&quot;0 0 1000 200&quot; preserveAspectRatio=&quot;none&quot;&gt;
+            &lt;path d=&quot;M0,100 C80,20 120,180 200,100 C280,20 320,180 400,100 C480,20 520,180 600,100 C680,20 720,180 800,100 C880,20 920,180 1000,100&quot; fill=&quot;none&quot; stroke=&quot;rgba(102,217,239,.8)&quot; stroke-width=&quot;6&quot;/&gt;
+            &lt;path d=&quot;M0,116 C70,70 130,150 200,116 C280,70 320,150 400,116 C480,70 520,150 600,116 C680,70 720,150 800,116 C880,70 930,150 1000,116&quot; fill=&quot;none&quot; stroke=&quot;rgba(255,207,112,.72)&quot; stroke-width=&quot;3&quot;/&gt;
+          &lt;/svg&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;station s1&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;station s2&quot;&gt;&lt;/div&gt;
+        &lt;div class=&quot;station s3&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;meta-grid&quot;&gt;
+        &lt;div class=&quot;mini-stat&quot;&gt;&lt;b&gt;Ch.3&lt;/b&gt;&lt;span&gt;震波走時、折射、反射、陰影帶&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;mini-stat&quot;&gt;&lt;b&gt;Ch.4&lt;/b&gt;&lt;span&gt;彈性回跳、斷層幾何、沙灘球&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;mini-stat&quot;&gt;&lt;b&gt;10:41–11:26&lt;/b&gt;&lt;span&gt;SmartSolo 有效觀測時間&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;mini-stat&quot;&gt;&lt;b&gt;~7 cm&lt;/b&gt;&lt;span&gt;嘉義大埔地震地表變形量&lt;/span&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
 
-          <details class="thresholds" open>
-            <summary>調整警報門檻</summary>
-            <label class="control mini"><span>L1</span><input id="l1Slider" type="range" min="0.3" max="1.8" step="0.05" value="1.0" /><output id="l1Out">1.00 g</output></label>
-            <label class="control mini"><span>L2</span><input id="l2Slider" type="range" min="0.6" max="2.5" step="0.05" value="1.5" /><output id="l2Out">1.50 g</output></label>
-            <label class="control mini"><span>L3</span><input id="l3Slider" type="range" min="0.9" max="3.2" step="0.05" value="2.0" /><output id="l3Out">2.00 g</output></label>
-            <button class="btn btn-secondary full" id="resetThresholds">恢復預設門檻</button>
-          </details>
-        </aside>
+  &lt;section id=&quot;map&quot;&gt;
+    &lt;div class=&quot;section-title&quot;&gt;
+      &lt;div&gt;
+        &lt;span class=&quot;tag&quot;&gt;01 · Learning Map&lt;/span&gt;
+        &lt;h2&gt;本學期學習地圖&lt;/h2&gt;
+        &lt;p&gt;這一區把整學期內容整理成一條明確脈絡：從「震波怎麼走」到「斷層怎麼動」，再到「資料如何被觀測、解釋與應用」。點擊每個節點，可以展開核心概念、能力養成與可直接寫進學習回顧的句子。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;span class=&quot;tag&quot;&gt;互動：點擊節點展開&lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;callout&quot; style=&quot;margin-bottom:18px&quot;&gt;
+      &lt;b&gt;本學期最重要的主線：&lt;/b&gt;地震學不是只記住名詞，而是學會用 &lt;b&gt;走時、波形、幾何與多源資料&lt;/b&gt; 去反推出地下構造與地震過程。
+    &lt;/div&gt;
+
+    &lt;div class=&quot;timeline&quot;&gt;
+      &lt;div class=&quot;t-item open&quot; data-num=&quot;1&quot;&gt;
+        &lt;h3&gt;用震波走時看見地球內部&lt;/h3&gt;
+        &lt;div class=&quot;t-detail&quot;&gt;
+          &lt;b&gt;核心概念：&lt;/b&gt;arrival time、travel time、速度構造。&lt;br&gt;
+          &lt;b&gt;學到的能力：&lt;/b&gt;知道地震波到時不是單純的時間紀錄，而是可拿來限制地下速度、密度與彈性性質的主要資料。&lt;br&gt;
+          &lt;b&gt;可寫進回顧：&lt;/b&gt;「我開始理解地震學像是一種自然的透視影像技術，能藉由震波在地下的傳播時間反推出地球內部結構。」
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;t-item&quot; data-num=&quot;2&quot;&gt;
+        &lt;h3&gt;從折射、反射到球形地球&lt;/h3&gt;
+        &lt;div class=&quot;t-detail&quot;&gt;
+          &lt;b&gt;核心概念：&lt;/b&gt;direct wave、reflected wave、head wave、Moho、射線參數、陰影帶。&lt;br&gt;
+          &lt;b&gt;學到的能力：&lt;/b&gt;能從走時曲線判斷速度分層，理解為什麼地球需要從平坦層狀模型逐步推進到球形地球與核心相位。&lt;br&gt;
+          &lt;b&gt;可寫進回顧：&lt;/b&gt;「從折射法到陰影帶，我逐漸意識到每一條波相都是地球內部狀態的線索。」
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;t-item&quot; data-num=&quot;3&quot;&gt;
+        &lt;h3&gt;用震源機制解讀斷層破裂&lt;/h3&gt;
+        &lt;div class=&quot;t-detail&quot;&gt;
+          &lt;b&gt;核心概念：&lt;/b&gt;elastic rebound、strike、dip、rake、P 波初動、nodal planes。&lt;br&gt;
+          &lt;b&gt;學到的能力：&lt;/b&gt;能把斷層幾何與沙灘球連結，理解黑白象限為何形成，也知道單靠沙灘球不能直接判定真斷層面。&lt;br&gt;
+          &lt;b&gt;可寫進回顧：&lt;/b&gt;「沙灘球不只是圖案，而是把地震破裂的方向性資訊壓縮成一張可以判讀的圖。」
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;t-item&quot; data-num=&quot;4&quot;&gt;
+        &lt;h3&gt;走進野外：SmartSolo 震測實作&lt;/h3&gt;
+        &lt;div class=&quot;t-detail&quot;&gt;
+          &lt;b&gt;核心概念：&lt;/b&gt;部署、授時、耦合、三分量資料、時域與頻域分析。&lt;br&gt;
+          &lt;b&gt;學到的能力：&lt;/b&gt;理解現地觀測與資料品質密切相關，會使用 ObsPy 的思維去看 SAC 波形與時頻圖。&lt;br&gt;
+          &lt;b&gt;可寫進回顧：&lt;/b&gt;「這次實作讓我知道，好的地震資料不是撿來的，而是從儀器部署那一刻就開始被決定。」
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;t-item&quot; data-num=&quot;5&quot;&gt;
+        &lt;h3&gt;真實案例：嘉義大埔地震&lt;/h3&gt;
+        &lt;div class=&quot;t-detail&quot;&gt;
+          &lt;b&gt;核心概念：&lt;/b&gt;震源機制、AutoBATS、GNSS、DInSAR、盲斷層。&lt;br&gt;
+          &lt;b&gt;學到的能力：&lt;/b&gt;能把不同來源資料整合成同一個科學敘事，理解「初報」與「後續精算」之間的差異。&lt;br&gt;
+          &lt;b&gt;可寫進回顧：&lt;/b&gt;「嘉義大埔地震讓我第一次真正看到，地震學如何從多源資料拼出地下構造與風險圖像。」
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;t-item&quot; data-num=&quot;6&quot;&gt;
+        &lt;h3&gt;走向應用：防災、國際與 AI 工具&lt;/h3&gt;
+        &lt;div class=&quot;t-detail&quot;&gt;
+          &lt;b&gt;核心概念：&lt;/b&gt;防災外交、國際合作、AI 輔助學習。&lt;br&gt;
+          &lt;b&gt;學到的能力：&lt;/b&gt;把課堂所學延伸到未來規劃，思考地震學不只是一門知識，也是一種能和社會需求對接的能力。&lt;br&gt;
+          &lt;b&gt;可寫進回顧：&lt;/b&gt;「我開始把地震學視為結合科學、科技與防災溝通的綜合能力，而不是單一課本內容。」
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;chapter&quot;&gt;
+    &lt;div class=&quot;section-title&quot;&gt;
+      &lt;div&gt;
+        &lt;span class=&quot;tag&quot;&gt;02 · Core Concepts&lt;/span&gt;
+        &lt;h2&gt;章節核心：Ch.3 × Ch.4&lt;/h2&gt;
+        &lt;p&gt;左側整理理論重點；右側提供可操作的小型互動模擬，讓學習回顧不只是文字，而是可以展示理解過程。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;span class=&quot;tag&quot;&gt;互動：切換分頁、調整滑桿&lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;tabs&quot;&gt;
+      &lt;button class=&quot;tab active&quot; data-panel=&quot;p1&quot;&gt;Ch.3 震波走時&lt;/button&gt;
+      &lt;button class=&quot;tab&quot; data-panel=&quot;p2&quot;&gt;折射走時計算器&lt;/button&gt;
+      &lt;button class=&quot;tab&quot; data-panel=&quot;p3&quot;&gt;波相與地球內部&lt;/button&gt;
+      &lt;button class=&quot;tab&quot; data-panel=&quot;p4&quot;&gt;Ch.4 震源機制&lt;/button&gt;
+      &lt;button class=&quot;tab&quot; data-panel=&quot;p5&quot;&gt;沙灘球示意&lt;/button&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;panel active&quot; id=&quot;p1&quot;&gt;
+      &lt;div class=&quot;grid cols-3&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;⏱️&lt;/div&gt;
+          &lt;h3&gt;Travel Time&lt;/h3&gt;
+          &lt;p&gt;地震學第三章的起點是到時（arrival time）與走時（travel time）。一旦知道震源時間與測站位置，就可以用到時差去限制震波路徑上的速度分布，進而推估地下構造。&lt;/p&gt;
+          &lt;div class=&quot;formula&quot;&gt;T&lt;sub&gt;sr&lt;/sub&gt; = ∫ ds / v(s)&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;📍&lt;/div&gt;
+          &lt;h3&gt;射線參數 p&lt;/h3&gt;
+          &lt;p&gt;走時曲線的斜率可視為表面視慢度，也就是射線參數 p。它是一條射線的重要標記，能把平面層狀模型與球形地球中的震波傳播連接起來。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;🧱&lt;/div&gt;
+          &lt;h3&gt;折射與反射&lt;/h3&gt;
+          &lt;p&gt;同一個界面可以產生 direct wave、reflected wave 與 head wave。不同路徑的走時曲線有不同幾何特徵，因此能用來辨識地下分層與界面深度。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;🌘&lt;/div&gt;
+          &lt;h3&gt;陰影帶與核心&lt;/h3&gt;
+          &lt;p&gt;S 波無法通過液態外核，P 波在核心—地函邊界會發生強烈折射，因此全球地震記錄中會出現陰影帶，成為外核為液態的重要證據。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;🧭&lt;/div&gt;
+          &lt;h3&gt;非均向性&lt;/h3&gt;
+          &lt;p&gt;真實地球不是理想均質球體。地函中的晶體排列、流動與構造織構，會讓震波速度隨方向不同而改變，這就是非均向性。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;📉&lt;/div&gt;
+          &lt;h3&gt;衰減 Q&lt;/h3&gt;
+          &lt;p&gt;振幅除了幾何擴散之外，也會受到散射、多重路徑與非彈性耗散影響而減小。Q 值越低，代表介質越容易耗散能量。&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot; style=&quot;margin-top:18px&quot;&gt;
+        &lt;div class=&quot;subtle-title&quot;&gt;第三章思考順序&lt;/div&gt;
+        &lt;div class=&quot;step-grid&quot;&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;1&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;先簡化成平坦水平層&lt;/h3&gt;&lt;p&gt;先用最基本的速度分層模型理解 direct、reflected 與 head wave 的關係。&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;2&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;再看多測站走時圖&lt;/h3&gt;&lt;p&gt;從走時曲線斜率、截距時間與交會距離判斷地下界面與速度差異。&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;3&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;把地球換成球形&lt;/h3&gt;&lt;p&gt;遠距離傳播時必須改用球形地球幾何，理解 PKP、ScS 等相位的來源。&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;4&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;加入真實性&lt;/h3&gt;&lt;p&gt;最後再考慮非均向性、衰減、地函與核心組成推論，讓模型更接近真實地球。&lt;/p&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;panel&quot; id=&quot;p2&quot;&gt;
+      &lt;div class=&quot;grid cols-2&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;折射走時計算器&lt;/h3&gt;
+          &lt;p class=&quot;small&quot;&gt;簡化二層模型：上層速度 v₀、下層速度 v₁、上層厚度 h₀、測站距離 x。調整滑桿觀察 direct wave 與 head wave 誰先到，並理解交會距離的意義。&lt;/p&gt;
+          &lt;div class=&quot;controls&quot;&gt;
+            &lt;div class=&quot;control-row&quot;&gt;&lt;label&gt;v₀ km/s&lt;/label&gt;&lt;input id=&quot;v0&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;7&quot; step=&quot;.1&quot; value=&quot;3.0&quot;&gt;&lt;input id=&quot;v0n&quot; type=&quot;number&quot; step=&quot;.1&quot; value=&quot;3.0&quot;&gt;&lt;/div&gt;
+            &lt;div class=&quot;control-row&quot;&gt;&lt;label&gt;v₁ km/s&lt;/label&gt;&lt;input id=&quot;v1&quot; type=&quot;range&quot; min=&quot;2&quot; max=&quot;9&quot; step=&quot;.1&quot; value=&quot;6.0&quot;&gt;&lt;input id=&quot;v1n&quot; type=&quot;number&quot; step=&quot;.1&quot; value=&quot;6.0&quot;&gt;&lt;/div&gt;
+            &lt;div class=&quot;control-row&quot;&gt;&lt;label&gt;h₀ km&lt;/label&gt;&lt;input id=&quot;h0&quot; type=&quot;range&quot; min=&quot;.5&quot; max=&quot;35&quot; step=&quot;.5&quot; value=&quot;12&quot;&gt;&lt;input id=&quot;h0n&quot; type=&quot;number&quot; step=&quot;.5&quot; value=&quot;12&quot;&gt;&lt;/div&gt;
+            &lt;div class=&quot;control-row&quot;&gt;&lt;label&gt;x km&lt;/label&gt;&lt;input id=&quot;dist&quot; type=&quot;range&quot; min=&quot;1&quot; max=&quot;220&quot; step=&quot;1&quot; value=&quot;80&quot;&gt;&lt;input id=&quot;distn&quot; type=&quot;number&quot; step=&quot;1&quot; value=&quot;80&quot;&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;result&quot; id=&quot;travelResult&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;two-col-list&quot;&gt;
+            &lt;div&gt;&lt;b&gt;Direct wave&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;Tᴅ = x / v₀。距離近時通常會是第一到時。&lt;/span&gt;&lt;/div&gt;
+            &lt;div&gt;&lt;b&gt;Head wave&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;Tʜ = x / v₁ + τ。距離夠遠時可能超越 direct wave。&lt;/span&gt;&lt;/div&gt;
+            &lt;div&gt;&lt;b&gt;截距時間 τ&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;反映界面深度與速度差異，是讀圖的關鍵量。&lt;/span&gt;&lt;/div&gt;
+            &lt;div&gt;&lt;b&gt;交會距離 xᶜ&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;超過這個距離後，首波更可能成為第一到時。&lt;/span&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;走時圖示意&lt;/h3&gt;
+          &lt;div class=&quot;canvas-wrap&quot;&gt;&lt;canvas id=&quot;travelCanvas&quot; width=&quot;500&quot; height=&quot;320&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;
+          &lt;p class=&quot;small&quot;&gt;藍線＝直達波 Tᴅ，黃線＝首波 Tʜ。線越平代表速度越快；若 v₁ 不大於 v₀，就不會形成典型折射首波。&lt;/p&gt;
+          &lt;div class=&quot;callout&quot; style=&quot;margin-top:14px&quot;&gt;
+            &lt;b&gt;讀圖技巧：&lt;/b&gt;當你看到遠距離突然出現一條斜率比較小、也就是速度比較快的到時線時，往往代表震波有一段走進了更快的深部介質。
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;panel&quot; id=&quot;p3&quot;&gt;
+      &lt;div class=&quot;grid cols-2&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;重要波相速查&lt;/h3&gt;
+          &lt;div class=&quot;phase-table&quot;&gt;
+            &lt;div class=&quot;phase-row&quot;&gt;&lt;b&gt;Pg&lt;/b&gt;&lt;span&gt;在地殼中傳播的 P 波直達波，通常用於近震或淺層構造分析。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;phase-row&quot;&gt;&lt;b&gt;PmP&lt;/b&gt;&lt;span&gt;由 Moho 反射回來的 P 波，可提供地殼厚度與界面深度資訊。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;phase-row&quot;&gt;&lt;b&gt;Pn&lt;/b&gt;&lt;span&gt;沿上地函頂部高速層傳播的首波，是莫氏不連續面被辨識的重要依據。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;phase-row&quot;&gt;&lt;b&gt;PKP&lt;/b&gt;&lt;span&gt;P 波進入核心後再穿出，是研究核心結構的重要相位。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;phase-row&quot;&gt;&lt;b&gt;ScS&lt;/b&gt;&lt;span&gt;S 波到達核心—地函邊界後反射回來，可用來限制深部界面特性。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;phase-row&quot;&gt;&lt;b&gt;S 陰影帶&lt;/b&gt;&lt;span&gt;由於液態外核不能傳遞 S 波，因此形成大範圍無 S 波直達的區域。&lt;/span&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;由地震波反推地球內部的邏輯&lt;/h3&gt;
+          &lt;div class=&quot;accordion&quot;&gt;
+            &lt;div class=&quot;acc-item open&quot;&gt;
+              &lt;button class=&quot;acc-head&quot;&gt;為什麼 Mohorovičić 能發現 Moho？ &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+              &lt;div class=&quot;acc-body&quot;&gt;如果地下只有單一均勻地殼，遠距離 P 波不應該突然更早到。但觀測顯示遠距離出現一條更快的到時線，表示有一段路徑走過更高速的深部介質，因此推得地殼下方存在地函，兩者間界面就是 Moho。&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;acc-item&quot;&gt;
+              &lt;button class=&quot;acc-head&quot;&gt;為什麼外核被判定為液態？ &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+              &lt;div class=&quot;acc-body&quot;&gt;最關鍵的觀測包括：S 波不能通過外核、P 波在核心—地函邊界速度明顯下降並形成陰影帶，這些都支持外核為液態。&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;acc-item&quot;&gt;
+              &lt;button class=&quot;acc-head&quot;&gt;為什麼衰減與非均向性重要？ &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+              &lt;div class=&quot;acc-body&quot;&gt;單靠走時只能看到速度；若加入衰減與非均向性資訊，就能進一步理解地函溫度、流動與礦物排列等更細緻的物理意義。&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;panel&quot; id=&quot;p4&quot;&gt;
+      &lt;div class=&quot;grid cols-3&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;🪨&lt;/div&gt;
+          &lt;h3&gt;彈性回跳&lt;/h3&gt;
+          &lt;p&gt;斷層在間震期被摩擦鎖住，板塊運動使岩體持續變形；當累積應力超過岩石承受能力，斷層突然滑動並釋放地震波。這說明地震不是地表裂開的附帶現象，而是斷層突然滑動本身。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;📐&lt;/div&gt;
+          &lt;h3&gt;Strike / Dip / Rake&lt;/h3&gt;
+          &lt;p&gt;Strike 是斷層在地表延伸方向；Dip 是斷層向地下傾斜的角度；Rake 描述上盤沿斷層面滑移的方向。三者一起定義斷層幾何與滑動方式。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;div class=&quot;icon&quot;&gt;⚫&lt;/div&gt;
+          &lt;h3&gt;P 波初動與節面&lt;/h3&gt;
+          &lt;p&gt;不同方位的測站會記錄到壓縮或張裂初動，兩種極性的分界形成兩個節面。沙灘球中的黑白象限，就是把這種立體分布投影到平面後的結果。&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid cols-2&quot; style=&quot;margin-top:18px&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;斷層類型判讀要點&lt;/h3&gt;
+          &lt;ul class=&quot;note-list&quot;&gt;
+            &lt;li&gt;&lt;b&gt;逆斷層：&lt;/b&gt;常見於擠壓環境，rake 多接近 +90°。&lt;/li&gt;
+            &lt;li&gt;&lt;b&gt;正斷層：&lt;/b&gt;常見於伸張環境，rake 多接近 -90°。&lt;/li&gt;
+            &lt;li&gt;&lt;b&gt;走向滑移斷層：&lt;/b&gt;水平剪切成分最強，rake 常接近 0° 或 ±180°。&lt;/li&gt;
+            &lt;li&gt;&lt;b&gt;斜滑斷層：&lt;/b&gt;同時具有傾滑與走滑成分，因此圖像與幾何都介於兩者之間。&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;震源機制的限制&lt;/h3&gt;
+          &lt;ul class=&quot;note-list&quot;&gt;
+            &lt;li&gt;沙灘球通常只能給出兩個等效節面，不能單獨決定哪一面是真正斷層面。&lt;/li&gt;
+            &lt;li&gt;若想判定真實破裂面，常需要結合餘震分布、地表破裂、GNSS、InSAR 或區域構造背景。&lt;/li&gt;
+            &lt;li&gt;震源機制描述的是破裂的運動學，不等於完整的破裂物理或滑移分布。&lt;/li&gt;
+          &lt;/ul&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;panel&quot; id=&quot;p5&quot;&gt;
+      &lt;div class=&quot;grid cols-2&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;震源機制控制台&lt;/h3&gt;
+          &lt;div class=&quot;controls&quot;&gt;
+            &lt;div class=&quot;control-row&quot;&gt;&lt;label&gt;Strike&lt;/label&gt;&lt;input id=&quot;strike&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;360&quot; value=&quot;40&quot;&gt;&lt;input id=&quot;striken&quot; type=&quot;number&quot; value=&quot;40&quot;&gt;&lt;/div&gt;
+            &lt;div class=&quot;control-row&quot;&gt;&lt;label&gt;Dip&lt;/label&gt;&lt;input id=&quot;dip&quot; type=&quot;range&quot; min=&quot;5&quot; max=&quot;90&quot; value=&quot;45&quot;&gt;&lt;input id=&quot;dipn&quot; type=&quot;number&quot; value=&quot;45&quot;&gt;&lt;/div&gt;
+            &lt;div class=&quot;control-row&quot;&gt;&lt;label&gt;Rake&lt;/label&gt;&lt;input id=&quot;rake&quot; type=&quot;range&quot; min=&quot;-180&quot; max=&quot;180&quot; value=&quot;90&quot;&gt;&lt;input id=&quot;raken&quot; type=&quot;number&quot; value=&quot;90&quot;&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div style=&quot;display:flex;gap:8px;flex-wrap:wrap;margin:16px 0&quot;&gt;
+            &lt;button class=&quot;btn ghost&quot; onclick=&quot;presetFault(&#x27;reverse&#x27;)&quot;&gt;逆斷層&lt;/button&gt;
+            &lt;button class=&quot;btn ghost&quot; onclick=&quot;presetFault(&#x27;normal&#x27;)&quot;&gt;正斷層&lt;/button&gt;
+            &lt;button class=&quot;btn ghost&quot; onclick=&quot;presetFault(&#x27;strike&#x27;)&quot;&gt;走向滑移&lt;/button&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;result&quot; id=&quot;faultResult&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;callout&quot; style=&quot;margin-top:14px&quot;&gt;
+            &lt;b&gt;怎麼看：&lt;/b&gt;先確認斷層類型，再看 black / white 象限如何旋轉；最後記得兩條節面中只有一條是真斷層面，仍需外部資料佐證。
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;沙灘球下半球投影示意&lt;/h3&gt;
+          &lt;div class=&quot;canvas-wrap&quot;&gt;&lt;canvas id=&quot;beachCanvas&quot; width=&quot;360&quot; height=&quot;360&quot;&gt;&lt;/canvas&gt;&lt;/div&gt;
+          &lt;p class=&quot;small&quot;&gt;此圖已改為較接近正式震源機制圖的下半球投影教學示意：黑色代表壓縮初動、白色代表張裂初動，黑白交界即為節面。&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;field&quot;&gt;
+    &lt;div class=&quot;section-title&quot;&gt;
+      &lt;div&gt;
+        &lt;span class=&quot;tag&quot;&gt;03 · Field Practice&lt;/span&gt;
+        &lt;h2&gt;SmartSolo 震測實驗：從現場到資料分析&lt;/h2&gt;
+        &lt;p&gt;這一部分把野外部署、儀器特性、資料判讀與分析流程整合成一個完整教學頁面。重點不是只有「做了什麼」，而是理解每一步為什麼重要。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;span class=&quot;tag&quot;&gt;互動：完成部署檢核&lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-2&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;部署檢核表&lt;/h3&gt;
+        &lt;p class=&quot;small&quot;&gt;點選每一項，檢查是否完成。這些步驟會直接影響地動資料品質。&lt;/p&gt;
+        &lt;div class=&quot;checklist&quot; id=&quot;checklist&quot;&gt;
+          &lt;div class=&quot;check&quot;&gt;&lt;span class=&quot;box&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;挖設孔洞並降低地表干擾&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;降低風動、人員走動、車輛通行造成的直接干擾。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;check&quot;&gt;&lt;span class=&quot;box&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;確認儀器水平&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;使用水泡水平儀，避免三分量資料受到儀器傾斜影響。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;check&quot;&gt;&lt;span class=&quot;box&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;北向校正&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;以指北針校正頂端北向標記，利於 E/N/Z 三分量判讀。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;check&quot;&gt;&lt;span class=&quot;box&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;GPS / 北斗授時&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;多台儀器需有共同時間基準，才能進行波形比對。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;check&quot;&gt;&lt;span class=&quot;box&quot;&gt;&lt;/span&gt;&lt;div&gt;&lt;b&gt;回填、踩實與土壤耦合&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;提升儀器與土壤接觸，避免鬆動產生額外雜訊。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;完成度&lt;/h3&gt;
+        &lt;div class=&quot;progress-ring&quot; id=&quot;deployRing&quot; data-label=&quot;0%&quot; style=&quot;--deg:0deg&quot;&gt;&lt;/div&gt;
+        &lt;p class=&quot;small&quot; style=&quot;text-align:center;margin-top:16px&quot;&gt;完成越多步驟，越接近「可分析」的現地資料。&lt;/p&gt;
+        &lt;div class=&quot;result&quot; id=&quot;deployComment&quot;&gt;請先點選左側部署檢核項目。&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;card&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;h3&gt;野外流程總覽&lt;/h3&gt;
+      &lt;div class=&quot;step-grid&quot;&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;1&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;選點與挖設&lt;/h3&gt;&lt;p&gt;在草地或穩定地表選定測站位置，挖出孔洞以降低地表噪訊干擾。&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;2&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;定向與水平&lt;/h3&gt;&lt;p&gt;確認儀器朝北且保持水平，讓三分量方向判讀具有物理意義。&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;3&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;啟動與授時&lt;/h3&gt;&lt;p&gt;利用磁鐵感應啟動記錄，並確認 GPS / 北斗收訊正常，以確保時間同步。&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;4&lt;/b&gt;&lt;h3 style=&quot;font-size:20px&quot;&gt;回填與回收&lt;/h3&gt;&lt;p&gt;回填土壤並踩實，完成量測後再回收儀器與紀錄測站資訊。&lt;/p&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-3&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;icon&quot;&gt;📦&lt;/div&gt;
+        &lt;h3&gt;儀器整合&lt;/h3&gt;
+        &lt;p&gt;SmartSolo 內建 geophone、data logger、電池與 GPS／北斗授時模組，可獨立進行野外觀測，兼具機動性與佈署效率。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;icon&quot;&gt;📊&lt;/div&gt;
+        &lt;h3&gt;資料處理&lt;/h3&gt;
+        &lt;p&gt;以 ObsPy 載入 SAC 檔，對齊 E、N、Z 三分量，先看 time series，再看 spectrogram，最後再做濾波、包絡線或事件觸發等進階分析。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;icon&quot;&gt;🚗&lt;/div&gt;
+        &lt;h3&gt;訊號判讀&lt;/h3&gt;
+        &lt;p&gt;若訊號高頻、三分量同步、尖峰密集且具週期性，較可能為車流、施工或人員移動等近場人為干擾，而不是真正天然地震事件。&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-2&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;ObsPy 分析思路&lt;/h3&gt;
+        &lt;div class=&quot;accordion&quot;&gt;
+          &lt;div class=&quot;acc-item open&quot;&gt;
+            &lt;button class=&quot;acc-head&quot;&gt;Step 1：讀取與整理三分量 &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+            &lt;div class=&quot;acc-body&quot;&gt;先把 SAC 檔讀進 Stream，檢查開始時間、取樣率與通道名稱，確認 E、N、Z 是否完整。若三分量沒有對齊，後面的判讀就會出現誤差。&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;acc-item&quot;&gt;
+            &lt;button class=&quot;acc-head&quot;&gt;Step 2：看 time series &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+            &lt;div class=&quot;acc-body&quot;&gt;從時序圖觀察背景振幅、尖峰事件與不同分量的同步性。同步尖峰往往暗示近場外在擾動。&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;acc-item&quot;&gt;
+            &lt;button class=&quot;acc-head&quot;&gt;Step 3：看 spectrogram &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+            &lt;div class=&quot;acc-body&quot;&gt;時頻圖可以顯示不同時間的頻率能量分布。若是寬頻垂直條紋，通常對應瞬時衝擊型事件；若是規律條帶，可能反映週期性都市活動。&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;acc-item&quot;&gt;
+            &lt;button class=&quot;acc-head&quot;&gt;Step 4：做綜合判斷 &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+            &lt;div class=&quot;acc-body&quot;&gt;最後綜合時域與頻域結果，再決定是否要濾波、做 RMS、包絡線或事件觸發，避免把雜訊誤判為地震訊號。&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;常見誤判與提醒&lt;/h3&gt;
+        &lt;ul class=&quot;note-list&quot;&gt;
+          &lt;li&gt;看到尖峰不代表一定是地震，先確認是否為人為干擾。&lt;/li&gt;
+          &lt;li&gt;方向沒有校正好，E/N/Z 三分量判讀就會失去意義。&lt;/li&gt;
+          &lt;li&gt;授時若不同步，多測站資料比對會出現系統性錯誤。&lt;/li&gt;
+          &lt;li&gt;沒有與土壤良好耦合，可能放大不必要的近地表雜訊。&lt;/li&gt;
+          &lt;li&gt;真正的分析不是只畫出圖，而是要能提出合理的訊號來源解釋。&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;card&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;h3&gt;近場訊號判讀器&lt;/h3&gt;
+      &lt;p class=&quot;small&quot;&gt;勾選你在波形或 spectrogram 中看到的特徵，判斷可能來源。&lt;/p&gt;
+      &lt;div class=&quot;badge-list&quot;&gt;
+        &lt;label class=&quot;badge&quot;&gt;&lt;input type=&quot;checkbox&quot; class=&quot;sig&quot; value=&quot;high&quot;&gt; 高頻成分多&lt;/label&gt;
+        &lt;label class=&quot;badge&quot;&gt;&lt;input type=&quot;checkbox&quot; class=&quot;sig&quot; value=&quot;sync&quot;&gt; 三分量同時反應&lt;/label&gt;
+        &lt;label class=&quot;badge&quot;&gt;&lt;input type=&quot;checkbox&quot; class=&quot;sig&quot; value=&quot;pulse&quot;&gt; 尖峰密集&lt;/label&gt;
+        &lt;label class=&quot;badge&quot;&gt;&lt;input type=&quot;checkbox&quot; class=&quot;sig&quot; value=&quot;period&quot;&gt; 間隔具週期性&lt;/label&gt;
+        &lt;label class=&quot;badge&quot;&gt;&lt;input type=&quot;checkbox&quot; class=&quot;sig&quot; value=&quot;low&quot;&gt; 低頻且長週期&lt;/label&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;result&quot; id=&quot;signalResult&quot; style=&quot;margin-top:14px&quot;&gt;請勾選訊號特徵。&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;case&quot;&gt;
+    &lt;div class=&quot;section-title&quot;&gt;
+      &lt;div&gt;
+        &lt;span class=&quot;tag&quot;&gt;04 · Case Study&lt;/span&gt;
+        &lt;h2&gt;2025 嘉義大埔地震：多源資料如何拼出盲斷層？&lt;/h2&gt;
+        &lt;p&gt;這個案例把震源機制、規模深度修正、GNSS 與 DInSAR 串成一個完整推論鏈，展示現代地震學不再只依賴單一波形，而是整合多種觀測技術。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;span class=&quot;tag&quot;&gt;互動：調整地表抬升&lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;metrics&quot;&gt;
+      &lt;div class=&quot;metric&quot;&gt;&lt;b&gt;2025/01/21&lt;/b&gt;&lt;span&gt;發震時間：00:17:27&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;metric&quot;&gt;&lt;b&gt;ML 6.4&lt;/b&gt;&lt;span&gt;氣象署初報芮氏規模&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;metric&quot;&gt;&lt;b&gt;9.7 km&lt;/b&gt;&lt;span&gt;初報震源深度&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;metric&quot;&gt;&lt;b&gt;15–16 km&lt;/b&gt;&lt;span&gt;AutoBATS 修正深度&lt;/span&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-3&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;地震基礎資料&lt;/h3&gt;
+        &lt;p&gt;震央位於嘉義縣大埔鄉附近，屬於淺層且破壞力較強的地震。這一類事件特別適合拿來觀察臺灣西南部的逆衝構造與地表變形。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;震源機制共識&lt;/h3&gt;
+        &lt;p&gt;USGS、RMT、AutoBATS 與 GEOSCOPE 四組解都顯示西北—東南向受擠壓的逆衝斷層運動，說明結果具有高度一致性與可信度。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;盲斷層關鍵&lt;/h3&gt;
+        &lt;p&gt;地表有明顯抬升，但沒有清楚地表破裂；也就是地下確實破裂了，卻沒有一路延伸到地表，因此支持盲斷層推論。&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-2&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;資料如何互相驗證？&lt;/h3&gt;
+        &lt;div class=&quot;tabs&quot;&gt;
+          &lt;button class=&quot;tab active mini&quot; data-panel=&quot;case1&quot;&gt;震源機制&lt;/button&gt;
+          &lt;button class=&quot;tab mini&quot; data-panel=&quot;case2&quot;&gt;AutoBATS&lt;/button&gt;
+          &lt;button class=&quot;tab mini&quot; data-panel=&quot;case3&quot;&gt;GNSS / DInSAR&lt;/button&gt;
+          &lt;button class=&quot;tab mini&quot; data-panel=&quot;case4&quot;&gt;整合推論&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;panel active&quot; id=&quot;case1&quot;&gt;
+          &lt;p&gt;四個不同單位的震源機制解共同指向西北—東南向擠壓下的逆衝斷層，與臺灣區域板塊擠壓方向吻合。這一步回答的是「地震怎麼動」。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;panel&quot; id=&quot;case2&quot;&gt;
+          &lt;p&gt;AutoBATS 使用波形逆推，得到更具物理意義的地震矩規模約 M&lt;sub&gt;w&lt;/sub&gt; 6.04，並把震源深度由初報 9.7 km 修正到約 15–16 km。這一步回答的是「地震真正破裂得多大、多深」。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;panel&quot; id=&quot;case3&quot;&gt;
+          &lt;p&gt;GNSS 提供測站點位的 3D 位移，DInSAR 提供連續的面狀變形圖。兩者都指出最大約 7 cm 的地表變形，因此彼此交叉驗證。這一步回答的是「地表真的動了多少」。&lt;/p&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;panel&quot; id=&quot;case4&quot;&gt;
+          &lt;p&gt;當震源機制顯示逆衝、GNSS / DInSAR 顯示抬升、但地表沒有明顯破裂時，就能推論該構造很可能是深埋地下、未出露地表的盲斷層。這一步回答的是「哪一種斷層最合理」。&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;盲斷層概念圖&lt;/h3&gt;
+        &lt;div class=&quot;compare&quot;&gt;
+          &lt;div class=&quot;uplift&quot; id=&quot;upliftBlob&quot; style=&quot;--uplift:0px&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;fault&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;land&quot;&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;control-row&quot; style=&quot;margin-top:14px;grid-template-columns:120px 1fr 80px&quot;&gt;
+          &lt;label&gt;抬升量 cm&lt;/label&gt;
+          &lt;input id=&quot;upliftRange&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;10&quot; step=&quot;.1&quot; value=&quot;7&quot;&gt;
+          &lt;input id=&quot;upliftNumber&quot; type=&quot;number&quot; min=&quot;0&quot; max=&quot;10&quot; step=&quot;.1&quot; value=&quot;7&quot;&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;result&quot; id=&quot;upliftResult&quot;&gt;地表約抬升 7.0 cm，但沒有明顯地表破裂 → 支持盲斷層推論。&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-2&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;GNSS 與 DInSAR 的角色差異&lt;/h3&gt;
+        &lt;div class=&quot;two-col-list&quot;&gt;
+          &lt;div&gt;&lt;b&gt;GNSS&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;提供「點」的絕對三維位移量，適合精準追蹤特定測站的水平與垂直變形。&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;b&gt;DInSAR&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;提供「面」的連續相對變形圖，能補足 GNSS 測站間的空白區域。&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;b&gt;優點&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;GNSS 精度高；DInSAR 空間覆蓋廣，各自擅長不同尺度。&lt;/span&gt;&lt;/div&gt;
+          &lt;div&gt;&lt;b&gt;整合價值&lt;/b&gt;&lt;br&gt;&lt;span class=&quot;small&quot;&gt;兩者結果一致時，對地表變形解釋的信心會大幅提高。&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;這個案例帶來的學習意義&lt;/h3&gt;
+        &lt;ul class=&quot;note-list&quot;&gt;
+          &lt;li&gt;理解速報參數會隨資料與模型改進而修正，不要把初報視為最終答案。&lt;/li&gt;
+          &lt;li&gt;知道震源機制描述的是破裂型態，測地資料則描述地表實際變形。&lt;/li&gt;
+          &lt;li&gt;學會從「多個證據彼此一致」的角度思考，而不是只依賴單一圖表。&lt;/li&gt;
+          &lt;li&gt;能把地震學與臺灣構造背景、防災風險與未來地震潛勢連結起來。&lt;/li&gt;
+        &lt;/ul&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;future&quot;&gt;
+    &lt;div class=&quot;section-title&quot;&gt;
+      &lt;div&gt;
+        &lt;span class=&quot;tag&quot;&gt;05 · Reflection&lt;/span&gt;
+        &lt;h2&gt;演講反思、AI 使用與未來學習規劃&lt;/h2&gt;
+        &lt;p&gt;把防災外交、國際交流與 AI 學習方法納入地震學回顧，讓期末成果不只是課程摘要，而是完整的學習歷程檔案。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;span class=&quot;tag&quot;&gt;互動：產生回顧結語&lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-3&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;icon&quot;&gt;🌐&lt;/div&gt;
+        &lt;h3&gt;防災外交&lt;/h3&gt;
+        &lt;p&gt;宋冠毅老師的演講提醒我，地震學可以走出教室與研究室，連結到地震預警、防災合作與國際交流。未來若想走向國際，除了專業知識，還要培養語言、企劃與主動探索能力。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;icon&quot;&gt;🧠&lt;/div&gt;
+        &lt;h3&gt;AI 是工具，不是答案&lt;/h3&gt;
+        &lt;p&gt;張睿明老師提到的 context window 與 system prompt，讓我反思自己使用 AI 的方式。AI 可以協助整理、設計與撰寫，但前提是使用者自己要清楚概念與需求。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;icon&quot;&gt;🧪&lt;/div&gt;
+        &lt;h3&gt;下一步能力&lt;/h3&gt;
+        &lt;p&gt;持續熟悉 ObsPy、震源機制判讀、GNSS / DInSAR 解釋，以及用互動網頁把科學概念轉化成可展示成果，是我下一步最想加強的能力。&lt;/p&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;grid cols-2&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;我從這兩場演講學到什麼？&lt;/h3&gt;
+        &lt;div class=&quot;accordion&quot;&gt;
+          &lt;div class=&quot;acc-item open&quot;&gt;
+            &lt;button class=&quot;acc-head&quot;&gt;宋冠毅老師：從臺灣走向國際 &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+            &lt;div class=&quot;acc-body&quot;&gt;我意識到，地震學不只是理論與分析，也可以成為防災與國際合作的一部分。這讓我開始思考，若未來朝地震學發展，大學階段就應該累積英語、簡報、計畫撰寫與跨領域溝通能力。&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;acc-item&quot;&gt;
+            &lt;button class=&quot;acc-head&quot;&gt;張睿明老師：AI 學習方法 &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+            &lt;div class=&quot;acc-body&quot;&gt;我學到如果想真正發揮 AI 的力量，就要學會精簡資訊、分階段提問、把重要條件寫清楚。這不只是使用 AI 的技巧，也是一種整理思考的能力。&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;acc-item&quot;&gt;
+            &lt;button class=&quot;acc-head&quot;&gt;對我自己的提醒 &lt;span&gt;＋&lt;/span&gt;&lt;/button&gt;
+            &lt;div class=&quot;acc-body&quot;&gt;AI 應該是協助我加速整理與表達的工具，而不是取代理解與判斷。尤其在科學學習中，如果不檢查內容，就很容易把錯誤當成答案。&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;h3&gt;未來學習路線圖&lt;/h3&gt;
+        &lt;div class=&quot;step-grid&quot; style=&quot;grid-template-columns:repeat(2,1fr)&quot;&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;A&lt;/b&gt;&lt;h3 style=&quot;font-size:19px&quot;&gt;概念深化&lt;/h3&gt;&lt;p&gt;把 travel time、波相、震源機制與構造背景連成系統，而不是分散記憶。&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;B&lt;/b&gt;&lt;h3 style=&quot;font-size:19px&quot;&gt;資料能力&lt;/h3&gt;&lt;p&gt;熟悉 ObsPy、SAC、繪圖與基礎資料處理，提升讀圖與判讀能力。&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;C&lt;/b&gt;&lt;h3 style=&quot;font-size:19px&quot;&gt;測地整合&lt;/h3&gt;&lt;p&gt;開始認識 GNSS、InSAR 與地震學如何互補，建立多源觀測視角。&lt;/p&gt;&lt;/div&gt;
+          &lt;div class=&quot;step&quot;&gt;&lt;b class=&quot;num&quot;&gt;D&lt;/b&gt;&lt;h3 style=&quot;font-size:19px&quot;&gt;溝通展示&lt;/h3&gt;&lt;p&gt;練習把地震學知識轉成簡報、網頁、圖像與科普敘事，讓學習更能被看見。&lt;/p&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;card&quot; style=&quot;margin-top:18px&quot;&gt;
+      &lt;h3&gt;產生我的期末回顧結語&lt;/h3&gt;
+      &lt;p class=&quot;small&quot;&gt;選擇想突出的語氣，生成可放在網頁最後的結語。&lt;/p&gt;
+      &lt;div style=&quot;display:flex;gap:10px;flex-wrap:wrap;margin:14px 0&quot;&gt;
+        &lt;button class=&quot;btn ghost&quot; onclick=&quot;makeReflection(&#x27;academic&#x27;)&quot;&gt;正式學術版&lt;/button&gt;
+        &lt;button class=&quot;btn ghost&quot; onclick=&quot;makeReflection(&#x27;personal&#x27;)&quot;&gt;個人反思版&lt;/button&gt;
+        &lt;button class=&quot;btn ghost&quot; onclick=&quot;makeReflection(&#x27;future&#x27;)&quot;&gt;未來規劃版&lt;/button&gt;
+        &lt;button class=&quot;btn&quot; onclick=&quot;copyReflection()&quot;&gt;複製結語&lt;/button&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;reflect-output&quot; id=&quot;reflectOutput&quot;&gt;請選擇一種結語風格。&lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;section id=&quot;quiz&quot;&gt;
+    &lt;div class=&quot;section-title&quot;&gt;
+      &lt;div&gt;
+        &lt;span class=&quot;tag&quot;&gt;06 · Quick Quiz&lt;/span&gt;
+        &lt;h2&gt;期末回顧小測驗&lt;/h2&gt;
+        &lt;p&gt;用 12 題小測驗確認自己是否真的把理論、實作、案例與反思串成一個完整架構。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;span class=&quot;tag&quot; id=&quot;quizScore&quot;&gt;分數：0 / 12&lt;/span&gt;
+    &lt;/div&gt;
+
+    &lt;div class=&quot;card&quot;&gt;
+      &lt;div id=&quot;quizBox&quot;&gt;&lt;/div&gt;
+      &lt;div style=&quot;display:flex;gap:10px;flex-wrap:wrap;margin-top:16px&quot;&gt;
+        &lt;button class=&quot;btn ghost&quot; onclick=&quot;prevQ()&quot;&gt;上一題&lt;/button&gt;
+        &lt;button class=&quot;btn&quot; onclick=&quot;nextQ()&quot;&gt;下一題&lt;/button&gt;
+        &lt;button class=&quot;btn ghost&quot; onclick=&quot;resetQuiz()&quot;&gt;重新作答&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/section&gt;
+
+  &lt;footer class=&quot;footer&quot;&gt;
+    &lt;h3&gt;資料來源&lt;/h3&gt;
+    &lt;p&gt;
+      本網頁整理自：地震學 Ch.3「地震學與地球構造」、地震學 Ch.4「地震、斷層與震源機制」、
+      SmartSolo 震測實驗報告、2025 嘉義大埔地震觀測資料、宋冠毅老師演講心得，以及張睿明老師 AI 學習反思。
+    &lt;/p&gt;
+    &lt;p class=&quot;small&quot;&gt;
+      設計重點：互動式學習地圖、折射走時計算器、波相與地球內部速查、改良版沙灘球下半球投影示意、SmartSolo 部署檢核與分析流程、嘉義大埔地震案例互動圖、演講反思與 12 題期末小測驗。
+    &lt;/p&gt;
+  &lt;/footer&gt;
+
+  &lt;div class=&quot;floating-tools&quot;&gt;
+    &lt;button class=&quot;float-btn&quot; title=&quot;回到頂部&quot; onclick=&quot;window.scrollTo({top:0,behavior:&#x27;smooth&#x27;})&quot;&gt;↑&lt;/button&gt;
+    &lt;button class=&quot;float-btn&quot; title=&quot;切換深淺&quot; onclick=&quot;toggleTheme()&quot;&gt;☼&lt;/button&gt;
+  &lt;/div&gt;
+
+  &lt;script&gt;
+    const $ = s =&gt; document.querySelector(s);
+    const $$ = s =&gt; Array.from(document.querySelectorAll(s));
+
+    window.addEventListener(&#x27;scroll&#x27;, () =&gt; {
+      const h = document.documentElement;
+      const p = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
+      $(&#x27;#topProgress&#x27;).style.width = p + &#x27;%&#x27;;
+      const sections = [&#x27;map&#x27;,&#x27;chapter&#x27;,&#x27;field&#x27;,&#x27;case&#x27;,&#x27;future&#x27;,&#x27;quiz&#x27;];
+      const y = window.scrollY + 120;
+      sections.forEach(id =&gt; {
+        const el = document.getElementById(id);
+        const link = document.querySelector(`.nav-links a[href=&quot;#${id}&quot;]`);
+        if(el &amp;&amp; y &gt;= el.offsetTop &amp;&amp; y &lt; el.offsetTop + el.offsetHeight){
+          $$(&#x27;.nav-links a&#x27;).forEach(a =&gt; a.classList.remove(&#x27;active&#x27;));
+          if(link) link.classList.add(&#x27;active&#x27;);
+        }
+      });
+    });
+
+    $$(&#x27;.t-item&#x27;).forEach(item =&gt; item.addEventListener(&#x27;click&#x27;, () =&gt; item.classList.toggle(&#x27;open&#x27;)));
+
+    $$(&#x27;.acc-head&#x27;).forEach(btn =&gt; btn.addEventListener(&#x27;click&#x27;, () =&gt; {
+      const item = btn.parentElement;
+      item.classList.toggle(&#x27;open&#x27;);
+    }));
+
+    function activatePanel(panelId, scope=document){
+      const target = document.getElementById(panelId);
+      const parentSection = target.closest(&#x27;section&#x27;) || document;
+      parentSection.querySelectorAll(&#x27;.panel&#x27;).forEach(p =&gt; p.classList.remove(&#x27;active&#x27;));
+      target.classList.add(&#x27;active&#x27;);
+      parentSection.querySelectorAll(&#x27;.tab&#x27;).forEach(t =&gt; t.classList.remove(&#x27;active&#x27;));
+      parentSection.querySelectorAll(`.tab[data-panel=&quot;${panelId}&quot;]`).forEach(t =&gt; t.classList.add(&#x27;active&#x27;));
+    }
+    $$(&#x27;.tab&#x27;).forEach(tab =&gt; tab.addEventListener(&#x27;click&#x27;, () =&gt; activatePanel(tab.dataset.panel)));
+
+    function bindRange(id, cb){
+      const r = $(&#x27;#&#x27; + id), n = $(&#x27;#&#x27; + id + &#x27;n&#x27;);
+      if(!r || !n) return;
+      const sync = (fromR=true) =&gt; {
+        if(fromR) n.value = r.value; else r.value = n.value;
+        cb &amp;&amp; cb();
+      };
+      r.addEventListener(&#x27;input&#x27;, () =&gt; sync(true));
+      n.addEventListener(&#x27;input&#x27;, () =&gt; sync(false));
+    }
+
+    [&#x27;v0&#x27;,&#x27;v1&#x27;,&#x27;h0&#x27;,&#x27;dist&#x27;].forEach(id =&gt; bindRange(id, updateTravel));
+    function updateTravel(){
+      let v0 = +$(&#x27;#v0&#x27;).value, v1 = +$(&#x27;#v1&#x27;).value, h0 = +$(&#x27;#h0&#x27;).value, x = +$(&#x27;#dist&#x27;).value;
+      if(v1 &lt;= v0){
+        $(&#x27;#travelResult&#x27;).innerHTML = &#x27;下層速度 v₁ 必須大於上層速度 v₀，才會形成典型首波。&#x27;;
+        drawTravel();
+        return;
+      }
+      const TD = x / v0;
+      const tau = 2*h0*Math.sqrt((1/(v0*v0)) - (1/(v1*v1)));
+      const TH = x / v1 + tau;
+      const first = TD &lt; TH ? &#x27;Direct wave 先到&#x27; : &#x27;Head wave 先到&#x27;;
+      const xc = tau / (1/v0 - 1/v1);
+      $(&#x27;#travelResult&#x27;).innerHTML = `
+        &lt;b&gt;${first}&lt;/b&gt;&lt;br&gt;
+        Tᴅ = ${TD.toFixed(2)} s；Tʜ = ${TH.toFixed(2)} s；截距時間 τ = ${tau.toFixed(2)} s。&lt;br&gt;
+        估計交會距離 xᶜ ≈ ${xc.toFixed(1)} km。距離超過交會距離後，首波通常會成為第一到時。
+      `;
+      drawTravel();
+    }
+    function drawTravel(){
+      const c = $(&#x27;#travelCanvas&#x27;), ctx = c.getContext(&#x27;2d&#x27;);
+      const w=c.width, h=c.height;
+      ctx.clearRect(0,0,w,h);
+      ctx.fillStyle=&#x27;rgba(255,255,255,.02)&#x27;;
+      ctx.fillRect(0,0,w,h);
+      ctx.strokeStyle=&#x27;rgba(255,255,255,.16)&#x27;;
+      ctx.lineWidth=1;
+      for(let i=0;i&lt;=5;i++){
+        const y=40+i*46;
+        ctx.beginPath(); ctx.moveTo(46,y); ctx.lineTo(w-25,y); ctx.stroke();
+      }
+      for(let i=0;i&lt;=5;i++){
+        const x=50+i*82;
+        ctx.beginPath(); ctx.moveTo(x,25); ctx.lineTo(x,h-45); ctx.stroke();
+      }
+      let v0 = +$(&#x27;#v0&#x27;).value, v1 = +$(&#x27;#v1&#x27;).value, h0 = +$(&#x27;#h0&#x27;).value;
+      if(v1 &lt;= v0) v1 = v0 + .1;
+      const tau = 2*h0*Math.sqrt((1/(v0*v0)) - (1/(v1*v1)));
+      const maxX = 220;
+      const maxT = Math.max(maxX/v0, maxX/v1+tau) * 1.08;
+      function mapX(x){return 50 + x/maxX*(w-85)}
+      function mapY(t){return h-45 - t/maxT*(h-75)}
+      function line(color, fn){
+        ctx.strokeStyle=color; ctx.lineWidth=4; ctx.beginPath();
+        for(let x=0;x&lt;=maxX;x+=2){
+          const xx=mapX(x), yy=mapY(fn(x));
+          if(x===0)ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+        }
+        ctx.stroke();
+      }
+      line(&#x27;rgba(102,217,239,.9)&#x27;, x =&gt; x/v0);
+      line(&#x27;rgba(255,207,112,.9)&#x27;, x =&gt; x/v1+tau);
+      ctx.fillStyle=&#x27;#f3f7ff&#x27;; ctx.font=&#x27;14px sans-serif&#x27;;
+      ctx.fillText(&#x27;Distance x&#x27;, w/2-35, h-12);
+      ctx.save(); ctx.translate(18,h/2+30); ctx.rotate(-Math.PI/2); ctx.fillText(&#x27;Travel Time T&#x27;,0,0); ctx.restore();
+      ctx.fillStyle=&#x27;rgba(102,217,239,.95)&#x27;; ctx.fillText(&#x27;Direct&#x27;, w-90, mapY(maxX/v0)-8);
+      ctx.fillStyle=&#x27;rgba(255,207,112,.95)&#x27;; ctx.fillText(&#x27;Head&#x27;, w-82, mapY(maxX/v1+tau)+18);
+    }
+
+    [&#x27;strike&#x27;,&#x27;dip&#x27;,&#x27;rake&#x27;].forEach(id =&gt; bindRange(id, updateBeach));
+    function faultType(rake){
+      if(rake &gt; 45 &amp;&amp; rake &lt; 135) return [&#x27;逆斷層 / Reverse Fault&#x27;,&#x27;中央壓縮象限較明顯，常對應擠壓環境。&#x27;];
+      if(rake &lt; -45 &amp;&amp; rake &gt; -135) return [&#x27;正斷層 / Normal Fault&#x27;,&#x27;中央張裂象限較明顯，常對應伸張環境。&#x27;];
+      return [&#x27;走向滑移或斜滑 / Strike-slip or Oblique&#x27;,&#x27;黑白象限呈四瓣交錯，水平剪切成分較強。&#x27;];
+    }
+    function presetFault(type){
+      if(type===&#x27;reverse&#x27;){ $(&#x27;#strike&#x27;).value=40; $(&#x27;#dip&#x27;).value=35; $(&#x27;#rake&#x27;).value=90; }
+      if(type===&#x27;normal&#x27;){ $(&#x27;#strike&#x27;).value=20; $(&#x27;#dip&#x27;).value=60; $(&#x27;#rake&#x27;).value=-90; }
+      if(type===&#x27;strike&#x27;){ $(&#x27;#strike&#x27;).value=0; $(&#x27;#dip&#x27;).value=80; $(&#x27;#rake&#x27;).value=0; }
+      [&#x27;strike&#x27;,&#x27;dip&#x27;,&#x27;rake&#x27;].forEach(id =&gt; $(&#x27;#&#x27; + id + &#x27;n&#x27;).value = $(&#x27;#&#x27; + id).value);
+      updateBeach();
+    }
+    function updateBeach(){
+      const strike=+$(&#x27;#strike&#x27;).value, dip=+$(&#x27;#dip&#x27;).value, rake=+$(&#x27;#rake&#x27;).value;
+      const [type, desc]=faultType(rake);
+      $(&#x27;#faultResult&#x27;).innerHTML = `&lt;b&gt;${type}&lt;/b&gt;&lt;br&gt;Strike ${strike}°｜Dip ${dip}°｜Rake ${rake}°&lt;br&gt;${desc}`;
+      drawBeach(strike,dip,rake);
+    }
+    function drawBeach(strike,dip,rake){
+      const c = $(&#x27;#beachCanvas&#x27;), ctx = c.getContext(&#x27;2d&#x27;);
+      const w = c.width, h = c.height, cx = w/2, cy = h/2, R = 145;
+      ctx.clearRect(0,0,w,h);
+
+      const rad = Math.PI / 180;
+      const s = strike * rad, d = dip * rad, l = rake * rad;
+
+      // Double-couple moment tensor (North, East, Down coordinates)
+      const Mxx = -(Math.sin(d)*Math.cos(l)*Math.sin(2*s) + Math.sin(2*d)*Math.sin(l)*Math.sin(s)*Math.sin(s));
+      const Myy =  (Math.sin(d)*Math.cos(l)*Math.sin(2*s) - Math.sin(2*d)*Math.sin(l)*Math.cos(s)*Math.cos(s));
+      const Mzz =   Math.sin(2*d)*Math.sin(l);
+      const Mxy =   Math.sin(d)*Math.cos(l)*Math.cos(2*s) + 0.5*Math.sin(2*d)*Math.sin(l)*Math.sin(2*s);
+      const Mxz = -(Math.cos(d)*Math.cos(l)*Math.cos(s) + Math.cos(2*d)*Math.sin(l)*Math.sin(s));
+      const Myz = -(Math.cos(d)*Math.cos(l)*Math.sin(s) - Math.cos(2*d)*Math.sin(l)*Math.cos(s));
+
+      const img = ctx.createImageData(w, h);
+      const data = img.data;
+      const black = [20, 20, 24, 255];
+      const white = [250, 252, 255, 255];
+
+      for(let y=0; y&lt;h; y++){
+        for(let x=0; x&lt;w; x++){
+          const dx = (x - cx) / R;
+          const dy = (cy - y) / R; // north is up
+          const rr = dx*dx + dy*dy;
+          const idx = (y*w + x) * 4;
+          if(rr &lt;= 1){
+            const nNorth = dy;
+            const nEast = dx;
+            const nDown = Math.sqrt(Math.max(0, 1 - rr));
+            const A = Mxx*nNorth*nNorth + Myy*nEast*nEast + Mzz*nDown*nDown
+                    + 2*Mxy*nNorth*nEast + 2*Mxz*nNorth*nDown + 2*Myz*nEast*nDown;
+            const src = A &gt;= 0 ? black : white;
+            data[idx] = src[0];
+            data[idx+1] = src[1];
+            data[idx+2] = src[2];
+            data[idx+3] = src[3];
+          }else{
+            data[idx+3] = 0;
+          }
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+
+      // Outer circle
+      ctx.strokeStyle = &#x27;rgba(255,255,255,.92)&#x27;;
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI*2);
+      ctx.stroke();
+
+      // Cardinal directions for readability
+      ctx.fillStyle = &#x27;rgba(255,255,255,.9)&#x27;;
+      ctx.font = &#x27;13px sans-serif&#x27;;
+      ctx.textAlign = &#x27;center&#x27;;
+      ctx.fillText(&#x27;N&#x27;, cx, cy - R - 12);
+      ctx.fillText(&#x27;S&#x27;, cx, cy + R + 22);
+      ctx.fillText(&#x27;W&#x27;, cx - R - 14, cy + 4);
+      ctx.fillText(&#x27;E&#x27;, cx + R + 14, cy + 4);
+
+      // Small legend
+      ctx.textAlign = &#x27;left&#x27;;
+      ctx.fillStyle = &#x27;rgba(255,255,255,.92)&#x27;;
+      ctx.fillText(&#x27;壓縮&#x27;, 20, 28);
+      ctx.fillStyle = &#x27;rgb(20,20,24)&#x27;;
+      ctx.fillRect(62, 15, 16, 16);
+      ctx.strokeStyle = &#x27;rgba(255,255,255,.8)&#x27;;
+      ctx.strokeRect(62, 15, 16, 16);
+      ctx.fillStyle = &#x27;rgba(255,255,255,.92)&#x27;;
+      ctx.fillText(&#x27;張裂&#x27;, 98, 28);
+      ctx.fillStyle = &#x27;rgb(250,252,255)&#x27;;
+      ctx.fillRect(140, 15, 16, 16);
+      ctx.strokeStyle = &#x27;rgba(255,255,255,.8)&#x27;;
+      ctx.strokeRect(140, 15, 16, 16);
+    }
+
+    $$(&#x27;#checklist .check&#x27;).forEach(c =&gt; c.addEventListener(&#x27;click&#x27;, () =&gt; {
+      c.classList.toggle(&#x27;done&#x27;);
+      updateDeploy();
+    }));
+    function updateDeploy(){
+      const total=$$(&#x27;#checklist .check&#x27;).length;
+      const done=$$(&#x27;#checklist .check.done&#x27;).length;
+      const pct=Math.round(done/total*100);
+      const deg=pct*3.6;
+      $(&#x27;#deployRing&#x27;).style.setProperty(&#x27;--deg&#x27;,deg+&#x27;deg&#x27;);
+      $(&#x27;#deployRing&#x27;).dataset.label=pct+&#x27;%&#x27;;
+      const comments = [
+        &#x27;請先點選左側部署檢核項目。&#x27;,
+        &#x27;剛開始部署，還需要確認儀器方向與時間同步。&#x27;,
+        &#x27;已完成部分基礎設定，資料品質正在提升。&#x27;,
+        &#x27;接近可分析狀態，但仍需確認土壤耦合與授時。&#x27;,
+        &#x27;部署流程完整，適合進入後續波形與時頻分析。&#x27;
+      ];
+      $(&#x27;#deployComment&#x27;).textContent = comments[Math.min(4, Math.ceil(done/total*4))];
+    }
+
+    $$(&#x27;.sig&#x27;).forEach(s =&gt; s.addEventListener(&#x27;change&#x27;, updateSignal));
+    function updateSignal(){
+      const vals=$$(&#x27;.sig:checked&#x27;).map(x=&gt;x.value);
+      const human = [&#x27;high&#x27;,&#x27;sync&#x27;,&#x27;pulse&#x27;,&#x27;period&#x27;].filter(v=&gt;vals.includes(v)).length;
+      const natural = vals.includes(&#x27;low&#x27;) ? 1 : 0;
+      let msg=&#x27;請勾選訊號特徵。&#x27;;
+      if(human&gt;=3) msg=&#x27;判讀結果：較可能是近場人為干擾，例如車流、施工或人員移動；可再用 spectrogram 觀察是否出現寬頻垂直條紋。&#x27;;
+      else if(human&gt;=1 &amp;&amp; natural===0) msg=&#x27;判讀結果：可能有局部人為訊號，但仍需搭配三分量與頻譜確認。&#x27;;
+      else if(natural) msg=&#x27;判讀結果：若主要為低頻且長週期，需進一步檢查是否為遠震、儀器漂移或環境長週期擾動。&#x27;;
+      $(&#x27;#signalResult&#x27;).textContent=msg;
+    }
+
+    const upliftRange=$(&#x27;#upliftRange&#x27;), upliftNumber=$(&#x27;#upliftNumber&#x27;);
+    function updateUplift(fromRange=true){
+      if(fromRange) upliftNumber.value = upliftRange.value; else upliftRange.value = upliftNumber.value;
+      const v=+upliftRange.value;
+      $(&#x27;#upliftBlob&#x27;).style.setProperty(&#x27;--uplift&#x27;, (-v*2.2)+&#x27;px&#x27;);
+      $(&#x27;#upliftResult&#x27;).textContent = `地表約抬升 ${v.toFixed(1)} cm。若變形連續但沒有明顯地表破裂，就支持斷層深埋地下、未出露地表的盲斷層推論。`;
+    }
+    upliftRange.addEventListener(&#x27;input&#x27;,()=&gt;updateUplift(true));
+    upliftNumber.addEventListener(&#x27;input&#x27;,()=&gt;updateUplift(false));
+
+    const reflections = {
+      academic: `總結而言，這學期的地震學學習，讓我從震波走時、折射與反射的基本概念，逐步推進到震源機制、斷層幾何與多源觀測資料整合的層次。透過 SmartSolo 野外實作、嘉義大埔地震案例分析，以及演講所帶來的延伸反思，我不只學會辨識波形與圖表，更開始理解地震學如何作為解讀地下構造、評估地震風險與連結防災應用的重要工具。`,
+      personal: `這學期我最大的收穫，是發現地震學不是把名詞和公式背起來，而是學會從波形、圖表與觀測資料裡問出有意義的問題。從 SmartSolo 的野外部署、對人為干擾的辨識，到嘉義大埔地震的多源資料整合，我逐漸感受到地震資料背後連著真實的土地、城市與防災需求，也讓我對地震學產生更立體的理解。`,
+      future: `未來我希望能持續加強 ObsPy、震源機制判讀、GNSS 與 DInSAR 資料解釋等能力，也希望把地震學知識轉化成更易懂的互動式展示與科學溝通作品。對我而言，地震學不只是分析地震的學科，更是理解臺灣環境風險、參與防災溝通，並與國際科學實務接軌的重要能力。`
+    };
+    function makeReflection(type){ $(&#x27;#reflectOutput&#x27;).textContent=reflections[type]; }
+    async function copyReflection(){
+      const text=$(&#x27;#reflectOutput&#x27;).textContent;
+      try{ await navigator.clipboard.writeText(text); alert(&#x27;已複製結語！&#x27;); }
+      catch(e){ alert(&#x27;瀏覽器不支援自動複製，請手動選取文字。&#x27;);}
+    }
+
+    const quiz = [
+      {q:&#x27;走時資料在地震學中的主要用途是什麼？&#x27;, choices:[&#x27;判斷月相&#x27;,&#x27;反推地下速度構造&#x27;,&#x27;測量降雨量&#x27;,&#x27;計算潮汐&#x27;], a:1, exp:&#x27;震波到達時間可用來限制震波路徑上的速度結構。&#x27;},
+      {q:&#x27;為什麼 head wave 在遠距離可能比 direct wave 先到？&#x27;, choices:[&#x27;因為它完全不走路徑&#x27;,&#x27;因為有一段在高速層傳播&#x27;,&#x27;因為儀器壞掉&#x27;,&#x27;因為 P 波不能折射&#x27;], a:1, exp:&#x27;雖然路徑較長，但有一段在更高速的下層傳播，因此總走時可能更短。&#x27;},
+      {q:&#x27;遠距離出現一條斜率更小的到時線，通常代表什麼？&#x27;, choices:[&#x27;速度更慢&#x27;,&#x27;有一段路徑進入更高速介質&#x27;,&#x27;儀器沒開機&#x27;,&#x27;地震不存在&#x27;], a:1, exp:&#x27;走時線越平代表速度越快，常暗示深部高速層的存在。&#x27;},
+      {q:&#x27;沙灘球中的黑色象限通常代表什麼？&#x27;, choices:[&#x27;壓縮初動&#x27;,&#x27;張裂初動&#x27;,&#x27;無訊號&#x27;,&#x27;儀器故障&#x27;], a:0, exp:&#x27;黑色代表壓縮初動，白色代表張裂初動。&#x27;},
+      {q:&#x27;單靠 P 波初動沙灘球通常不能直接判斷什麼？&#x27;, choices:[&#x27;震源是否有兩個可能節面&#x27;,&#x27;哪一面是真正斷層面&#x27;,&#x27;是否有壓縮與張裂&#x27;,&#x27;是否需要測站資料&#x27;], a:1, exp:&#x27;沙灘球會提供兩個等效節面，需結合其他資料才知道哪個是真斷層面。&#x27;},
+      {q:&#x27;逆斷層最常對應哪一種板塊環境？&#x27;, choices:[&#x27;擠壓&#x27;,&#x27;伸張&#x27;,&#x27;純沉積&#x27;,&#x27;海氣交互作用&#x27;], a:0, exp:&#x27;逆斷層常見於擠壓環境，rake 也常接近 +90°。&#x27;},
+      {q:&#x27;SmartSolo 部署時為何要做北向校正？&#x27;, choices:[&#x27;為了美觀&#x27;,&#x27;利於三分量資料方向判讀&#x27;,&#x27;讓電池變大&#x27;,&#x27;避免下雨&#x27;], a:1, exp:&#x27;E/N/Z 三分量的方向資訊需要正確的北向基準。&#x27;},
+      {q:&#x27;高頻、三分量同步、尖峰密集的 SmartSolo 訊號較可能來自？&#x27;, choices:[&#x27;近場人為干擾&#x27;,&#x27;外核相變&#x27;,&#x27;太陽風&#x27;,&#x27;月震&#x27;], a:0, exp:&#x27;車流、施工、人員移動常呈現高頻近場特徵。&#x27;},
+      {q:&#x27;嘉義大埔地震中 AutoBATS 修正後的深度大約是多少？&#x27;, choices:[&#x27;1–2 km&#x27;,&#x27;15–16 km&#x27;,&#x27;40–50 km&#x27;,&#x27;超過100 km&#x27;], a:1, exp:&#x27;AutoBATS 透過波形逆推把深度由初報 9.7 km 修正至約 15–16 km。&#x27;},
+      {q:&#x27;嘉義大埔地震中 GNSS 與 DInSAR 共同支持的現象是？&#x27;, choices:[&#x27;約 7 公分地表變形&#x27;,&#x27;海平面下降 7 公尺&#x27;,&#x27;地球停止自轉&#x27;,&#x27;S 波穿過外核&#x27;], a:0, exp:&#x27;GNSS 與 DInSAR 均顯示接近 7 cm 的地表變形。&#x27;},
+      {q:&#x27;地表有抬升但沒有明顯地表破裂，較支持哪一種推論？&#x27;, choices:[&#x27;盲斷層&#x27;,&#x27;火山噴發&#x27;,&#x27;隕石撞擊&#x27;,&#x27;海嘯源於颱風&#x27;], a:0, exp:&#x27;盲斷層破裂深埋地下，未延伸至地表。&#x27;},
+      {q:&#x27;在科學學習中使用 AI 最重要的原則是什麼？&#x27;, choices:[&#x27;完全不需要檢查內容&#x27;,&#x27;讓 AI 取代所有思考&#x27;,&#x27;把 AI 當輔助工具並自行判斷&#x27;,&#x27;只追求字數越多越好&#x27;], a:2, exp:&#x27;AI 可以協助整理，但最終仍需要學習者自行理解、檢查與判斷。&#x27;}
+    ];
+    let qIndex=0, answered=Array(quiz.length).fill(null), score=0;
+    function renderQuiz(){
+      const q=quiz[qIndex];
+      $(&#x27;#quizBox&#x27;).innerHTML = `
+        &lt;div class=&quot;small&quot;&gt;第 ${qIndex+1} / ${quiz.length} 題&lt;/div&gt;
+        &lt;h3&gt;${q.q}&lt;/h3&gt;
+        &lt;div&gt;${q.choices.map((c,i)=&gt;`&lt;button class=&quot;choice&quot; onclick=&quot;answerQ(${i})&quot;&gt;${String.fromCharCode(65+i)}. ${c}&lt;/button&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;
+        &lt;div class=&quot;result&quot; id=&quot;qExp&quot; style=&quot;display:none;margin-top:12px&quot;&gt;&lt;/div&gt;
+      `;
+      if(answered[qIndex]!==null) showAnswer(answered[qIndex], false);
+      updateScore();
+    }
+    function answerQ(i){
+      if(answered[qIndex]===null){
+        answered[qIndex]=i;
+        if(i===quiz[qIndex].a) score++;
+      }
+      showAnswer(i, true); updateScore();
+    }
+    function showAnswer(selected){
+      const q=quiz[qIndex];
+      $$(&#x27;.choice&#x27;).forEach((btn,i)=&gt;{
+        btn.disabled=true;
+        if(i===q.a) btn.classList.add(&#x27;correct&#x27;);
+        if(i===selected &amp;&amp; i!==q.a) btn.classList.add(&#x27;wrong&#x27;);
+      });
+      $(&#x27;#qExp&#x27;).style.display=&#x27;block&#x27;;
+      $(&#x27;#qExp&#x27;).innerHTML = `&lt;b&gt;${selected===q.a?&#x27;答對了！&#x27;:&#x27;再複習一下。&#x27;}&lt;/b&gt;&lt;br&gt;${q.exp}`;
+    }
+    function nextQ(){qIndex=Math.min(quiz.length-1,qIndex+1);renderQuiz();}
+    function prevQ(){qIndex=Math.max(0,qIndex-1);renderQuiz();}
+    function resetQuiz(){qIndex=0;score=0;answered=Array(quiz.length).fill(null);renderQuiz();}
+    function updateScore(){ $(&#x27;#quizScore&#x27;).textContent=`分數：${score} / ${quiz.length}`; }
+
+    function toggleTheme(){
+      document.body.classList.toggle(&#x27;light&#x27;);
+      if(document.body.classList.contains(&#x27;light&#x27;)){
+        document.documentElement.style.setProperty(&#x27;--bg&#x27;,&#x27;#f7fbff&#x27;);
+        document.documentElement.style.setProperty(&#x27;--bg2&#x27;,&#x27;#eef6ff&#x27;);
+        document.documentElement.style.setProperty(&#x27;--text&#x27;,&#x27;#0c1728&#x27;);
+        document.documentElement.style.setProperty(&#x27;--muted&#x27;,&#x27;#4e6078&#x27;);
+        document.documentElement.style.setProperty(&#x27;--card&#x27;,&#x27;rgba(255,255,255,.82)&#x27;);
+        document.body.style.background=&#x27;linear-gradient(145deg,#f7fbff,#eaf4ff 55%,#fff7e8)&#x27;;
+      }else{
+        document.documentElement.style.setProperty(&#x27;--bg&#x27;,&#x27;#08111f&#x27;);
+        document.documentElement.style.setProperty(&#x27;--bg2&#x27;,&#x27;#101a2f&#x27;);
+        document.documentElement.style.setProperty(&#x27;--text&#x27;,&#x27;#f3f7ff&#x27;);
+        document.documentElement.style.setProperty(&#x27;--muted&#x27;,&#x27;#b9c7df&#x27;);
+        document.body.style.background=&#x27;&#x27;;
+      }
+    }
+
+    updateTravel();
+    updateBeach();
+    updateDeploy();
+    updateUplift();
+    renderQuiz();
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;"></iframe>
+    </div>
+  </section>
+
+  <section class="page" id="raspberrypi">
+    <div class="page-head">
+      <div>
+        <span class="chip">PAGE 02</span>
+        <h2>Raspberry Pi 微型地震儀版面</h2>
+        <p>此版面嵌入你前面製作的 Raspberry Pi 成果展示網頁，保留主程式、接線教學、門檻模擬、成果影片、預期成果、製作困難與解決辦法。</p>
       </div>
-
-      <div class="response-grid">
-        <article class="panel level-panel" id="levelPanel">
-          <span class="level-badge" id="levelBadge">L0</span>
-          <h3 id="levelTitle">安全待命</h3>
-          <p id="levelDesc">目前合成加速度低於 L1，LED 和蜂鳴器都不啟動。</p>
-          <div class="energy-meter"><span id="energyBar"></span></div>
-        </article>
-        <article class="panel device-panel">
-          <h3>LED 會怎麼亮？</h3>
-          <div class="led" id="ledDemo"></div>
-          <p id="ledText">Duty Cycle：0%</p>
-        </article>
-        <article class="panel device-panel">
-          <h3>蜂鳴器會怎麼叫？</h3>
-          <div class="buzzer" id="buzzerDemo"><span></span><span></span><span></span></div>
-          <p id="buzzerText">停止鳴叫</p>
-        </article>
-        <article class="panel log-panel">
-          <div class="panel-header compact">
-            <h3>事件紀錄</h3>
-            <button class="btn btn-secondary small" id="clearLog">清空</button>
-          </div>
-          <pre id="logBox">[系統] 網頁版地震儀已載入，等待開始模擬。</pre>
-        </article>
+      <div class="toolbar">
+        <a class="btn ghost" href="#seismology">回到地震學版面</a>
+        <button class="btn" onclick="openFrame('rpiFrame')">獨立開啟此版面</button>
       </div>
-    </section>
-
-    <section class="section" id="wiring">
-      <div class="section-title">
-        <p class="kicker">Wiring Guide</p>
-        <h2>照著這樣接：硬體接線表</h2>
-        <p>這裡用最簡單的方式整理接線。實作前務必先關電源，確認腳位後再上電，避免元件或 Raspberry Pi 損壞。</p>
+    </div>
+    <div class="frame-shell">
+      <div class="frame-top">
+        <div class="dots"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>
+        <div class="frame-title">Raspberry Pi 簡易地震儀互動教學網頁</div>
+        <a class="chip" href="#seismology">← 上一版面</a>
       </div>
+      <iframe id="rpiFrame" title="Raspberry Pi 微型地震儀互動網頁" srcdoc="&lt;!DOCTYPE html&gt;
+&lt;html lang=&quot;zh-Hant&quot;&gt;
+&lt;head&gt;
+  &lt;meta charset=&quot;UTF-8&quot; /&gt;
+  &lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1.0&quot; /&gt;
+  &lt;title&gt;Raspberry Pi 簡易地震儀互動教學網頁&lt;/title&gt;
+  &lt;style&gt;
+    :root{
+      --bg:#f7f3ea;
+      --panel:#fffaf0;
+      --panel-2:#ffffff;
+      --ink:#24313d;
+      --muted:#667085;
+      --brand:#5f8f6b;
+      --brand-2:#8fb3a0;
+      --accent:#4f7ea8;
+      --accent-2:#d99b5f;
+      --danger:#d94d45;
+      --ok:#2f8f63;
+      --line:#e8dfd0;
+      --shadow:0 20px 50px rgba(36,49,61,.12);
+      --radius:24px;
+      --mono:&quot;SFMono-Regular&quot;, Consolas, &quot;Liberation Mono&quot;, Menlo, monospace;
+      --sans:&quot;Noto Sans TC&quot;, &quot;Microsoft JhengHei&quot;, &quot;PingFang TC&quot;, system-ui, -apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, sans-serif;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      color:var(--ink);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(143,179,160,.35), transparent 26rem),
+        radial-gradient(circle at 90% 2%, rgba(79,126,168,.22), transparent 22rem),
+        linear-gradient(180deg,#fbf8f1 0%, var(--bg) 42%, #eef4ef 100%);
+      min-height:100vh;
+    }
+    body.dark{
+      --bg:#111827;
+      --panel:#172033;
+      --panel-2:#0f172a;
+      --ink:#eef2ff;
+      --muted:#aab4c5;
+      --line:#2d3748;
+      --shadow:0 20px 50px rgba(0,0,0,.35);
+      background:
+        radial-gradient(circle at 10% 10%, rgba(95,143,107,.30), transparent 26rem),
+        radial-gradient(circle at 90% 2%, rgba(79,126,168,.22), transparent 22rem),
+        linear-gradient(180deg,#0f172a 0%, #111827 55%, #0b1220 100%);
+    }
+    a{color:inherit}
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:50;
+      backdrop-filter:blur(18px);
+      background:rgba(255,250,240,.78);
+      border-bottom:1px solid rgba(232,223,208,.85);
+    }
+    body.dark .topbar{background:rgba(15,23,42,.75);border-bottom-color:rgba(45,55,72,.9)}
+    .nav{
+      max-width:1180px;
+      margin:auto;
+      padding:12px 20px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+    .logo{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:900;
+      letter-spacing:.3px;
+      white-space:nowrap;
+    }
+    .chip-logo{
+      width:36px;height:36px;border-radius:12px;
+      display:grid;place-items:center;
+      background:linear-gradient(135deg,var(--brand),var(--accent));
+      color:white;
+      box-shadow:0 10px 26px rgba(79,126,168,.28);
+    }
+    .navlinks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .navlinks a,.pill-btn{
+      border:0;
+      background:transparent;
+      color:var(--muted);
+      text-decoration:none;
+      font-weight:700;
+      padding:9px 12px;
+      border-radius:999px;
+      cursor:pointer;
+      transition:.2s;
+      font-family:inherit;
+      font-size:14px;
+    }
+    .navlinks a:hover,.pill-btn:hover{background:rgba(95,143,107,.12);color:var(--ink)}
+    .hero{
+      max-width:1180px;
+      margin:0 auto;
+      padding:72px 20px 42px;
+      display:grid;
+      grid-template-columns:1.08fr .92fr;
+      gap:38px;
+      align-items:center;
+    }
+    .eyebrow{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:7px 12px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      color:var(--muted);
+      background:rgba(255,255,255,.45);
+      font-size:14px;
+      font-weight:800;
+    }
+    body.dark .eyebrow{background:rgba(15,23,42,.45)}
+    .pulse{
+      width:9px;height:9px;background:var(--ok);border-radius:50%;
+      box-shadow:0 0 0 0 rgba(47,143,99,.55);
+      animation:pulse 1.8s infinite;
+    }
+    @keyframes pulse{70%{box-shadow:0 0 0 10px rgba(47,143,99,0)}}
+    h1{
+      margin:18px 0 14px;
+      font-size:clamp(40px,7vw,78px);
+      line-height:.98;
+      letter-spacing:-2.5px;
+    }
+    .highlight{
+      background:linear-gradient(120deg,var(--brand),var(--accent));
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    .lead{font-size:19px;line-height:1.8;color:var(--muted);max-width:680px;margin:0 0 24px}
+    .hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+    .btn{
+      display:inline-flex;align-items:center;justify-content:center;gap:9px;
+      min-height:46px;
+      padding:13px 18px;
+      border-radius:16px;
+      text-decoration:none;
+      font-weight:900;
+      border:1px solid transparent;
+      transition:.2s;
+      cursor:pointer;
+      font-family:inherit;
+    }
+    .btn.primary{background:linear-gradient(135deg,var(--brand),var(--accent));color:white;box-shadow:0 16px 34px rgba(79,126,168,.22)}
+    .btn.primary:hover{transform:translateY(-2px);box-shadow:0 20px 38px rgba(79,126,168,.28)}
+    .btn.secondary{background:rgba(255,255,255,.56);border-color:var(--line);color:var(--ink)}
+    body.dark .btn.secondary{background:rgba(15,23,42,.6)}
+    .btn.secondary:hover{border-color:rgba(95,143,107,.55);transform:translateY(-2px)}
+    .hero-card{
+      position:relative;
+      background:linear-gradient(180deg,rgba(255,255,255,.8),rgba(255,250,240,.92));
+      border:1px solid rgba(232,223,208,.95);
+      border-radius:34px;
+      box-shadow:var(--shadow);
+      padding:26px;
+      overflow:hidden;
+    }
+    body.dark .hero-card{background:linear-gradient(180deg,rgba(23,32,51,.92),rgba(15,23,42,.95));border-color:rgba(45,55,72,.95)}
+    .hero-card:before{
+      content:&quot;&quot;;position:absolute;inset:-80px -80px auto auto;width:190px;height:190px;border-radius:50%;
+      border:28px solid rgba(143,179,160,.28);
+    }
+    .board-wrap{position:relative;display:grid;grid-template-columns:170px 1fr;gap:18px;align-items:center;z-index:1}
+    .pi-board{
+      height:310px;border-radius:24px;background:linear-gradient(145deg,#3d9b5a,#1f7f49);
+      position:relative;box-shadow:inset 0 0 0 3px rgba(255,255,255,.2), 0 20px 35px rgba(31,127,73,.20);
+      overflow:hidden;
+    }
+    .pi-board .usb,.pi-board .port,.pi-board .chip,.pi-board .gpio,.pi-board .hole{position:absolute;border-radius:8px}
+    .pi-board .chip{left:48px;top:80px;width:78px;height:78px;background:#22313d;border-radius:14px;box-shadow:inset 0 0 0 8px rgba(255,255,255,.04)}
+    .pi-board .usb{left:22px;bottom:22px;width:42px;height:58px;background:#d9dee7;box-shadow:54px 0 #d9dee7}
+    .pi-board .port{right:18px;bottom:24px;width:50px;height:68px;background:#c7ced8}
+    .pi-board .gpio{right:13px;top:20px;width:32px;height:220px;background:#1d2733;border-radius:12px;display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px}
+    .pi-board .gpio span{background:#f3f4f6;border-radius:50%;width:8px;height:8px;display:block;margin:auto}
+    .hole{width:14px;height:14px;background:#f6c453;border-radius:50%;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+    .hole.tl{left:12px;top:12px}.hole.tr{right:12px;top:12px}.hole.bl{left:12px;bottom:12px}.hole.br{right:12px;bottom:12px}
+    .signal-panel{display:grid;gap:12px}
+    .signal-card{
+      background:rgba(255,255,255,.62);border:1px solid var(--line);border-radius:20px;padding:14px 16px;
+    }
+    body.dark .signal-card{background:rgba(15,23,42,.52)}
+    .signal-card b{display:block;margin-bottom:5px}.signal-card span{font-size:13px;color:var(--muted);line-height:1.45}
+    .quake-line{height:54px;margin-top:18px;border-radius:18px;background:rgba(79,126,168,.08);position:relative;overflow:hidden}
+    .quake-line svg{width:100%;height:100%}.quake-line path{stroke:var(--accent);stroke-width:4;fill:none;stroke-linecap:round;animation:draw 2.4s linear infinite}
+    @keyframes draw{from{stroke-dashoffset:320}to{stroke-dashoffset:0}}
+    main{max-width:1180px;margin:0 auto;padding:0 20px 70px}
+    section{scroll-margin-top:90px;margin-top:42px}
+    .section-title{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:18px}
+    .section-title h2{font-size:clamp(28px,4vw,44px);margin:0;letter-spacing:-1.2px}.section-title p{margin:0;color:var(--muted);max-width:560px;line-height:1.7}
+    .grid{display:grid;gap:18px}.grid.cols-3{grid-template-columns:repeat(3,1fr)}.grid.cols-2{grid-template-columns:repeat(2,1fr)}
+    .card{
+      background:rgba(255,250,240,.78);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 34px rgba(36,49,61,.06);padding:22px;
+    }
+    body.dark .card{background:rgba(23,32,51,.78);box-shadow:0 12px 34px rgba(0,0,0,.14)}
+    .card h3{margin:0 0 10px;font-size:22px}.card p{color:var(--muted);line-height:1.75;margin:0}.tag{display:inline-flex;padding:5px 9px;border-radius:999px;font-weight:900;font-size:12px;background:rgba(95,143,107,.13);color:var(--brand);margin-bottom:12px}
+    .warning{border-color:rgba(217,77,69,.28);background:linear-gradient(135deg,rgba(217,77,69,.08),rgba(255,250,240,.78))}
+    body.dark .warning{background:linear-gradient(135deg,rgba(217,77,69,.14),rgba(23,32,51,.78))}
+    .warning .tag{background:rgba(217,77,69,.13);color:var(--danger)}
+    .steps{counter-reset:step;display:grid;gap:14px}
+    .step{
+      display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:start;
+      padding:18px;border-radius:22px;border:1px solid var(--line);background:rgba(255,255,255,.52);
+    }
+    body.dark .step{background:rgba(15,23,42,.42)}
+    .step:before{counter-increment:step;content:counter(step);width:38px;height:38px;border-radius:14px;background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;display:grid;place-items:center;font-weight:900}
+    .step h3{font-size:18px;margin:0 0 6px}.step p{margin:0;color:var(--muted);line-height:1.65}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}.tab{border:1px solid var(--line);background:rgba(255,255,255,.55);color:var(--muted);padding:10px 13px;border-radius:999px;font-weight:900;cursor:pointer;font-family:inherit}.tab.active{background:linear-gradient(135deg,var(--brand),var(--accent));color:#fff;border-color:transparent}body.dark .tab{background:rgba(15,23,42,.5)}
+    .tab-panel{display:none}.tab-panel.active{display:block;animation:fade .22s ease-out}@keyframes fade{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+    .wire-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:center}
+    .wire-card{border:1px solid var(--line);border-radius:22px;padding:16px;background:rgba(255,255,255,.55)}body.dark .wire-card{background:rgba(15,23,42,.48)}
+    .wire-row{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px dashed var(--line);padding:11px 0}.wire-row:last-child{border-bottom:0}.pin{font-family:var(--mono);font-weight:900}.color-dot{width:12px;height:12px;border-radius:50%;display:inline-block;margin-right:7px;box-shadow:0 0 0 3px rgba(0,0,0,.06)}
+    .terminal{background:#0b1220;border-radius:22px;overflow:hidden;border:1px solid rgba(255,255,255,.1);box-shadow:0 20px 36px rgba(0,0,0,.18)}
+    .terminal-head{display:flex;gap:7px;align-items:center;background:#111827;padding:11px 14px;color:#aab4c5;font-family:var(--mono);font-size:13px}.dot{width:11px;height:11px;border-radius:50%;background:#ff5f56}.dot:nth-child(2){background:#ffbd2e}.dot:nth-child(3){background:#27c93f}
+    .terminal-body{padding:16px;display:grid;gap:10px}.cmd{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);padding:12px;border-radius:14px;color:#dbeafe;font-family:var(--mono);font-size:14px;overflow:auto}.copy{border:0;border-radius:10px;background:rgba(143,179,160,.18);color:#e9fff1;font-weight:900;padding:7px 9px;cursor:pointer}.copy.copied{background:rgba(47,143,99,.7)}
+    .flow{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.flow-item{position:relative;text-align:center;padding:18px 12px;border:1px solid var(--line);border-radius:22px;background:rgba(255,255,255,.55)}body.dark .flow-item{background:rgba(15,23,42,.42)}.flow-item:not(:last-child):after{content:&quot;→&quot;;position:absolute;right:-14px;top:50%;transform:translateY(-50%);font-weight:900;color:var(--accent)}.flow-icon{font-size:30px;margin-bottom:8px}.flow-item b{display:block}.flow-item span{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:5px}
+    .checklist{display:grid;gap:12px}.check{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(255,255,255,.50);cursor:pointer;transition:.2s}body.dark .check{background:rgba(15,23,42,.42)}.check:hover{border-color:rgba(79,126,168,.45)}.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--brand)}.check span{color:var(--muted);line-height:1.55}.progress-wrap{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:center;margin:0 0 14px}.progress{height:13px;background:rgba(102,112,133,.18);border-radius:999px;overflow:hidden}.bar{height:100%;width:0%;background:linear-gradient(90deg,var(--brand),var(--accent));transition:.35s}.percent{font-weight:900;color:var(--accent)}
+    .quiz{display:grid;gap:14px}.question{border:1px solid var(--line);border-radius:20px;padding:16px;background:rgba(255,255,255,.52)}body.dark .question{background:rgba(15,23,42,.42)}.question h3{font-size:17px;margin:0 0 12px}.options{display:grid;gap:8px}.option{border:1px solid var(--line);border-radius:14px;padding:10px 12px;cursor:pointer;background:rgba(255,255,255,.5);transition:.2s}.option:hover{border-color:rgba(79,126,168,.45)}.option.correct{border-color:rgba(47,143,99,.65);background:rgba(47,143,99,.12)}.option.wrong{border-color:rgba(217,77,69,.6);background:rgba(217,77,69,.11)}body.dark .option{background:rgba(15,23,42,.35)}
+    .score{display:none;margin-top:14px;border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(95,143,107,.10);font-weight:900}.score.show{display:block}
+    details{border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.52);padding:0;overflow:hidden}body.dark details{background:rgba(15,23,42,.42)}summary{cursor:pointer;padding:15px 17px;font-weight:900}details p{padding:0 17px 17px;margin:0;color:var(--muted);line-height:1.7}
+    .footer{margin-top:48px;padding:28px;text-align:center;color:var(--muted);border-top:1px solid var(--line)}
+    .mini-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.mini{padding:14px;border-radius:18px;background:rgba(255,255,255,.52);border:1px solid var(--line)}body.dark .mini{background:rgba(15,23,42,.42)}.mini b{display:block;font-size:20px}.mini span{font-size:13px;color:var(--muted)}
+    .searchbox{width:100%;padding:14px 16px;border-radius:17px;border:1px solid var(--line);background:rgba(255,255,255,.7);color:var(--ink);font:inherit;margin-bottom:14px}body.dark .searchbox{background:rgba(15,23,42,.6)}
 
-      <div class="wiring-grid">
-        <article class="wiring-card highlight">
-          <h3>MPU6050 感測器</h3>
-          <p>負責量測三軸加速度。</p>
-          <ul>
-            <li><b>VCC</b> → 3.3V</li>
-            <li><b>GND</b> → GND</li>
-            <li><b>SDA</b> → GPIO2 / SDA</li>
-            <li><b>SCL</b> → GPIO3 / SCL</li>
-          </ul>
-        </article>
-        <article class="wiring-card">
-          <h3>LED 警示燈</h3>
-          <p>視覺化呈現震動等級。</p>
-          <ul>
-            <li><b>長腳正極</b> → GPIO18</li>
-            <li><b>短腳負極</b> → GND</li>
-            <li>建議串接限流電阻</li>
-          </ul>
-        </article>
-        <article class="wiring-card">
-          <h3>蜂鳴器</h3>
-          <p>用聲音提醒不同警報等級。</p>
-          <ul>
-            <li><b>正極</b> → GPIO24</li>
-            <li><b>負極</b> → GND</li>
-            <li>L2 雙音交替，L3 高頻警報</li>
-          </ul>
-        </article>
-      </div>
+    .program-hero{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:stretch}
+    .code-layout{display:grid;grid-template-columns:.82fr 1.18fr;gap:18px;align-items:start}
+    .param-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+    .param-card{border:1px solid var(--line);border-radius:18px;padding:14px;background:rgba(255,255,255,.50)}
+    body.dark .param-card{background:rgba(15,23,42,.42)}
+    .param-card b{display:block;font-size:18px;color:var(--ink);margin-bottom:4px}.param-card span{display:block;color:var(--muted);font-size:13px;line-height:1.55}
+    .code-toolbar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;background:#111827;color:#dbeafe;padding:12px 14px;border-radius:20px 20px 0 0;border:1px solid rgba(255,255,255,.10);border-bottom:0}
+    .code-toolbar strong{font-family:var(--mono);font-size:14px}.code-actions{display:flex;gap:8px;flex-wrap:wrap}.small-btn{border:0;border-radius:999px;padding:8px 11px;font-family:inherit;font-weight:900;cursor:pointer;background:rgba(143,179,160,.18);color:#e9fff1}.small-btn:hover{background:rgba(143,179,160,.28)}
+    .codebox{max-height:620px;overflow:auto;background:#0b1220;color:#dbeafe;border:1px solid rgba(255,255,255,.10);border-top:0;border-radius:0 0 20px 20px;box-shadow:0 20px 36px rgba(0,0,0,.18)}
+    .codebox pre{margin:0;padding:18px 20px;font-family:var(--mono);font-size:13px;line-height:1.65;white-space:pre;tab-size:4}.codebox code{font-family:inherit}
+    .simulator{border:1px solid var(--line);border-radius:22px;padding:16px;background:linear-gradient(135deg,rgba(95,143,107,.12),rgba(79,126,168,.10))}.simulator label{display:flex;justify-content:space-between;gap:12px;font-weight:900;margin-bottom:10px}.simulator input[type=&quot;range&quot;]{width:100%;accent-color:var(--accent)}
+    .seismic-bar-wrap{height:20px;border-radius:999px;background:rgba(102,112,133,.18);overflow:hidden;margin:14px 0}.seismic-bar{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,var(--ok),var(--accent-2),var(--danger));transition:.2s}
+    .alert-preview{border:1px dashed rgba(79,126,168,.55);border-radius:18px;padding:14px;background:rgba(255,255,255,.45);line-height:1.75}body.dark .alert-preview{background:rgba(15,23,42,.42)}
+    .test-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.test-buttons button{border:1px solid var(--line);background:rgba(255,255,255,.56);color:var(--ink);padding:8px 10px;border-radius:999px;font-family:inherit;font-weight:900;cursor:pointer}body.dark .test-buttons button{background:rgba(15,23,42,.42)}
+    .logic-list{display:grid;gap:10px;margin-top:12px}.logic-item{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:16px;padding:12px;background:rgba(255,255,255,.45)}body.dark .logic-item{background:rgba(15,23,42,.42)}.logic-item .num{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,var(--brand),var(--accent));color:white;font-weight:900}.logic-item b{display:block}.logic-item span{display:block;color:var(--muted);font-size:13px;line-height:1.55;margin-top:3px}
+    .level-table{width:100%;border-collapse:separate;border-spacing:0 8px;margin-top:10px}.level-table td,.level-table th{text-align:left;padding:10px 12px;background:rgba(255,255,255,.45);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.level-table th{font-size:13px;color:var(--muted)}.level-table td:first-child,.level-table th:first-child{border-left:1px solid var(--line);border-radius:14px 0 0 14px}.level-table td:last-child,.level-table th:last-child{border-right:1px solid var(--line);border-radius:0 14px 14px 0}body.dark .level-table td,body.dark .level-table th{background:rgba(15,23,42,.42)}
 
-      <div class="pin-board panel">
-        <div class="pin-board-text">
-          <h3>重點腳位快速記憶</h3>
-          <p>不用一次背完整 40 pin，只要先記住這 5 個就能完成本專題。</p>
-        </div>
-        <div class="pin-list">
-          <span>3.3V：供電給 MPU6050</span>
-          <span>GND：所有元件共地</span>
-          <span>GPIO2：SDA 資料線</span>
-          <span>GPIO3：SCL 時脈線</span>
-          <span>GPIO18 / GPIO24：LED 與蜂鳴器</span>
-        </div>
-      </div>
+    .showcase-layout{display:grid;grid-template-columns:1.25fr .75fr;gap:18px;align-items:start}
+    .media-frame{position:relative;width:100%;overflow:hidden;border-radius:24px;border:1px solid var(--line);background:#0b1220;box-shadow:var(--shadow)}
+    .media-frame.youtube,.media-frame.video-frame{aspect-ratio:16/9}.media-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}.media-frame.video-frame video{width:100%;height:100%;object-fit:contain}.media-frame img,.media-frame video{display:block;width:100%;height:auto;background:#0b1220}.credit{margin:12px 4px 0;color:var(--muted);font-weight:800;text-align:center}.credit em{color:var(--accent);font-style:italic}
+    .result-notes{display:grid;gap:14px}.note-card{border:1px solid var(--line);border-radius:22px;padding:16px;background:rgba(255,255,255,.48);box-shadow:0 12px 26px rgba(36,49,61,.07)}body.dark .note-card{background:rgba(15,23,42,.44)}.note-card h3{margin:0 0 10px;font-size:18px}.note-card ul{margin:0;padding-left:20px;color:var(--muted);line-height:1.75}.note-card li{margin:4px 0}.note-card strong{color:var(--ink)}
+    .showcase-media-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}.media-card{overflow:hidden;border:1px solid var(--line);border-radius:24px;background:var(--panel-2);box-shadow:var(--shadow)}body.dark .media-card{background:var(--panel-2)}.media-card .media-body{padding:16px}.media-card h3{margin:0 0 8px}.media-card p{margin:0;color:var(--muted);line-height:1.65}.source-link{display:inline-flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:900;color:var(--accent);text-decoration:none}.source-link:hover{text-decoration:underline}
+    @media (max-width:900px){.showcase-layout,.showcase-media-grid{grid-template-columns:1fr}}
 
-      <div class="warning-note">
-        <b>安全提醒：</b>UART、GPIO、VCC、GND 不要接錯。尤其電源腳位接錯可能燒壞板子；LED 也建議加電阻保護。
-      </div>
-    </section>
+    @media (max-width:900px){.program-hero,.code-layout,.param-grid{grid-template-columns:1fr}.codebox{max-height:520px}}
 
-    <section class="section" id="steps">
-      <div class="section-title">
-        <p class="kicker">Build Checklist</p>
-        <h2>建置流程：做完一項就打勾</h2>
-        <p>這份清單把教材流程改成比較像「實作任務卡」的形式。勾選狀態會暫存在瀏覽器，重新整理後也會保留。</p>
-      </div>
+    @media (max-width:900px){.hero{grid-template-columns:1fr;padding-top:42px}.board-wrap{grid-template-columns:1fr}.pi-board{max-width:280px;margin:auto;width:100%}.grid.cols-3,.grid.cols-2,.wire-grid,.flow,.mini-grid{grid-template-columns:1fr}.flow-item:not(:last-child):after{content:&quot;↓&quot;;right:50%;top:auto;bottom:-16px;transform:translateX(50%)}.nav{align-items:flex-start}.navlinks{display:none}.section-title{display:block}.section-title p{margin-top:8px}.hero-actions .btn{width:100%}}
+    @media print{.topbar,.hero-actions,.copy,.quiz,.checklist{display:none}body{background:#fff}.card,.hero-card,.step{box-shadow:none}}
+  &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;div class=&quot;topbar&quot;&gt;
+    &lt;nav class=&quot;nav&quot;&gt;
+      &lt;div class=&quot;logo&quot;&gt;&lt;div class=&quot;chip-logo&quot;&gt;π&lt;/div&gt;&lt;span&gt;Raspberry Pi Seismic Lab&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;navlinks&quot;&gt;
+        &lt;a href=&quot;#overview&quot;&gt;總覽&lt;/a&gt;
+        &lt;a href=&quot;#connect&quot;&gt;連線&lt;/a&gt;
+        &lt;a href=&quot;#linux&quot;&gt;指令&lt;/a&gt;
+        &lt;a href=&quot;#wiring&quot;&gt;接線&lt;/a&gt;
+        &lt;a href=&quot;#discord&quot;&gt;Webhook&lt;/a&gt;
+        &lt;a href=&quot;#quake&quot;&gt;地震儀&lt;/a&gt;
+        &lt;a href=&quot;#program&quot;&gt;主程式&lt;/a&gt;
+        &lt;a href=&quot;#showcase&quot;&gt;成果展示&lt;/a&gt;
+        &lt;a href=&quot;#quiz&quot;&gt;小測驗&lt;/a&gt;
+        &lt;button class=&quot;pill-btn&quot; id=&quot;themeBtn&quot;&gt;深色模式&lt;/button&gt;
+      &lt;/div&gt;
+    &lt;/nav&gt;
+  &lt;/div&gt;
 
-      <div class="step-tools">
-        <input type="search" id="stepSearch" placeholder="搜尋步驟，例如：SSH、Webhook、MPU6050" />
-        <button class="btn btn-secondary" id="resetChecklist">重設勾選</button>
-      </div>
+  &lt;header class=&quot;hero&quot;&gt;
+    &lt;div&gt;
+      &lt;div class=&quot;eyebrow&quot;&gt;&lt;span class=&quot;pulse&quot;&gt;&lt;/span&gt; 教學任務：從開機到 Discord 地震警報&lt;/div&gt;
+      &lt;h1&gt;把 Raspberry Pi 變成&lt;br&gt;&lt;span class=&quot;highlight&quot;&gt;互動式簡易地震儀&lt;/span&gt;&lt;/h1&gt;
+      &lt;p class=&quot;lead&quot;&gt;這個網頁把原本的說明書重新設計成可操作的學習流程：從 GPIO 腳位、UART 連線、Wi‑Fi 與 SSH，到 LED、蜂鳴器、MPU6050 與 Discord Webhook 警報。&lt;/p&gt;
+      &lt;div class=&quot;hero-actions&quot;&gt;
+        &lt;a class=&quot;btn primary&quot; href=&quot;#overview&quot;&gt;開始學習&lt;/a&gt;
+        &lt;a class=&quot;btn secondary&quot; href=&quot;#checklist&quot;&gt;打開實作檢查表&lt;/a&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+    &lt;div class=&quot;hero-card&quot; aria-label=&quot;Raspberry Pi decorative card&quot;&gt;
+      &lt;div class=&quot;board-wrap&quot;&gt;
+        &lt;div class=&quot;pi-board&quot;&gt;
+          &lt;div class=&quot;hole tl&quot;&gt;&lt;/div&gt;&lt;div class=&quot;hole tr&quot;&gt;&lt;/div&gt;&lt;div class=&quot;hole bl&quot;&gt;&lt;/div&gt;&lt;div class=&quot;hole br&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;chip&quot;&gt;&lt;/div&gt;&lt;div class=&quot;usb&quot;&gt;&lt;/div&gt;&lt;div class=&quot;port&quot;&gt;&lt;/div&gt;
+          &lt;div class=&quot;gpio&quot;&gt;
+            &lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;
+            &lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;&lt;span&gt;&lt;/span&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;signal-panel&quot;&gt;
+          &lt;div class=&quot;signal-card&quot;&gt;&lt;b&gt;GPIO18&lt;/b&gt;&lt;span&gt;控制 LED 與蜂鳴器，作為警報輸出。&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;signal-card&quot;&gt;&lt;b&gt;I2C：SDA / SCL&lt;/b&gt;&lt;span&gt;連接 MPU6050，讀取三軸加速度。&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;signal-card&quot;&gt;&lt;b&gt;Discord Webhook&lt;/b&gt;&lt;span&gt;震動超過門檻時，發送遠端警報訊息。&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;quake-line&quot;&gt;
+        &lt;svg viewBox=&quot;0 0 420 54&quot; preserveAspectRatio=&quot;none&quot;&gt;&lt;path stroke-dasharray=&quot;320&quot; d=&quot;M0 31 H45 L58 29 L70 31 L82 14 L94 42 L106 26 L120 31 H180 L190 30 L200 32 L212 9 L226 45 L241 19 L256 35 L268 30 H420&quot;/&gt;&lt;/svg&gt;
+      &lt;/div&gt;
+    &lt;/div&gt;
+  &lt;/header&gt;
 
-      <ol class="checklist" id="checklist">
-        <li data-key="uart mobaxterm serial 115200">
-          <label><input type="checkbox" data-check="s1"><span></span></label>
-          <div><h3>第一次登入 Raspberry Pi</h3><p>可用 UART 搭配 MobaXterm 進入終端機。Serial 通訊時記得選正確 COM Port，鮑率設為 115200。</p></div>
-        </li>
-        <li data-key="linux cd ls pwd reboot poweroff history tab">
-          <label><input type="checkbox" data-check="s2"><span></span></label>
-          <div><h3>會基本 Linux 指令</h3><p><code>pwd</code> 看位置、<code>ls</code> 看檔案、<code>cd</code> 切換資料夾、<code>sudo reboot</code> 重開機、<code>sudo poweroff</code> 關機。</p></div>
-        </li>
-        <li data-key="wifi nmtui ifconfig iwconfig ip">
-          <label><input type="checkbox" data-check="s3"><span></span></label>
-          <div><h3>連上 Wi‑Fi 並查 IP</h3><p>用 <code>sudo nmtui</code> 連 Wi‑Fi，再用 <code>ifconfig</code> 查 IP，之後可以改用 SSH 操作。</p></div>
-        </li>
-        <li data-key="ssh remote mobaxterm">
-          <label><input type="checkbox" data-check="s4"><span></span></label>
-          <div><h3>用 SSH 遠端控制</h3><p>電腦和 Raspberry Pi 在同一個網段時，可以用 MobaXterm 建立 SSH session，操作會更方便。</p></div>
-        </li>
-        <li data-key="breadboard led buzzer gpio18 gpio24">
-          <label><input type="checkbox" data-check="s5"><span></span></label>
-          <div><h3>接好 LED 與蜂鳴器</h3><p>LED 正極接 GPIO18，蜂鳴器正極接 GPIO24，負極都接 GND。測試時先確認會亮、會叫。</p></div>
-        </li>
-        <li data-key="discord webhook alert test">
-          <label><input type="checkbox" data-check="s6"><span></span></label>
-          <div><h3>建立 Discord Webhook</h3><p>Webhook 可以讓 Raspberry Pi 超過門檻時自動傳訊息。公開上傳 GitHub 時不要放真正的 Webhook URL。</p></div>
-        </li>
-        <li data-key="mpu6050 i2c sda scl test 0x68">
-          <label><input type="checkbox" data-check="s7"><span></span></label>
-          <div><h3>測試 MPU6050 讀值</h3><p>執行測試程式，如果終端機能連續顯示 X、Y、Z 加速度，就代表感測器與 I2C 通訊正常。</p></div>
-        </li>
-        <li data-key="main python threshold pga seismic station">
-          <label><input type="checkbox" data-check="s8"><span></span></label>
-          <div><h3>執行主程式並校正門檻</h3><p>執行 <code>python3 main_seismic_station.py</code>，觀察 LED、蜂鳴器、Discord 是否同步。若太容易觸發，就把 L1/L2/L3 門檻往上調。</p></div>
-        </li>
-      </ol>
-    </section>
+  &lt;main&gt;
+    &lt;section id=&quot;overview&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;學習路線總覽&lt;/h2&gt;
+        &lt;p&gt;這份教學不是只接一顆感測器，而是完成一條完整資料流：感測、判斷、輸出、遠端通知。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;flow&quot;&gt;
+        &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;🔌&lt;/div&gt;&lt;b&gt;UART 連線&lt;/b&gt;&lt;span&gt;用 USB‑TTL 從電腦登入 Pi。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;📶&lt;/div&gt;&lt;b&gt;Wi‑Fi / SSH&lt;/b&gt;&lt;span&gt;設定網路，改成遠端控制。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;💡&lt;/div&gt;&lt;b&gt;LED / 蜂鳴器&lt;/b&gt;&lt;span&gt;測試 GPIO18 輸出。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;📟&lt;/div&gt;&lt;b&gt;MPU6050&lt;/b&gt;&lt;span&gt;讀取 X、Y、Z 加速度。&lt;/span&gt;&lt;/div&gt;
+        &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;🚨&lt;/div&gt;&lt;b&gt;Discord 警報&lt;/b&gt;&lt;span&gt;震動超標自動發訊息。&lt;/span&gt;&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid cols-3&quot; style=&quot;margin-top:18px&quot;&gt;
+        &lt;article class=&quot;card warning&quot;&gt;
+          &lt;span class=&quot;tag&quot;&gt;最高優先&lt;/span&gt;
+          &lt;h3&gt;先接線，再上電&lt;/h3&gt;
+          &lt;p&gt;UART、MPU6050、LED 都建議在關機狀態下完成接線，確認 GND、TX/RX、SDA/SCL 位置後再供電。&lt;/p&gt;
+        &lt;/article&gt;
+        &lt;article class=&quot;card&quot;&gt;
+          &lt;span class=&quot;tag&quot;&gt;核心概念&lt;/span&gt;
+          &lt;h3&gt;TX / RX 要交叉&lt;/h3&gt;
+          &lt;p&gt;USB‑TTL 的 TX 接 Pi 的 RX；USB‑TTL 的 RX 接 Pi 的 TX。紅色電源線不接。&lt;/p&gt;
+        &lt;/article&gt;
+        &lt;article class=&quot;card&quot;&gt;
+          &lt;span class=&quot;tag&quot;&gt;最後成果&lt;/span&gt;
+          &lt;h3&gt;迷你地震警報站&lt;/h3&gt;
+          &lt;p&gt;程式讀取 MPU6050，當震動值超過門檻時，觸發警報並推送到 Discord 頻道。&lt;/p&gt;
+        &lt;/article&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
 
-    <section class="section code-section" id="code">
-      <div class="section-title">
-        <p class="kicker">Code Explained Simply</p>
-        <h2>程式邏輯：用白話理解</h2>
-        <p>主程式其實可以拆成 5 件事：設定門檻、讀取感測器、計算合成加速度、依等級控制硬體、最後安全關閉 GPIO。</p>
-      </div>
+    &lt;section id=&quot;connect&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;連線 Raspberry Pi&lt;/h2&gt;
+        &lt;p&gt;第一次使用建議先用 Serial，等 Wi‑Fi 與 IP 確認後再切換成 SSH。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid cols-2&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;Serial 連線步驟&lt;/h3&gt;
+          &lt;div class=&quot;steps&quot;&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;連接 USB‑TTL&lt;/h3&gt;&lt;p&gt;黑線接 GND，白線與綠線依 TX/RX 交叉連接；紅線不接。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;開啟 MobaXterm&lt;/h3&gt;&lt;p&gt;點選 Session，選 Serial。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;選擇 COM Port&lt;/h3&gt;&lt;p&gt;找出 USB‑TTL 對應的 Port，例如 COM3、COM4 或 CP210x / CH340。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;鮑率設為 115200&lt;/h3&gt;&lt;p&gt;速度錯誤會導致亂碼或沒有畫面。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;登入 Pi&lt;/h3&gt;&lt;p&gt;帳號與密碼皆為 &lt;b&gt;sysop&lt;/b&gt;。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;連線模式比較&lt;/h3&gt;
+          &lt;div class=&quot;mini-grid&quot;&gt;
+            &lt;div class=&quot;mini&quot;&gt;&lt;b&gt;Serial&lt;/b&gt;&lt;span&gt;不需網路，適合初次設定。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;mini&quot;&gt;&lt;b&gt;SSH&lt;/b&gt;&lt;span&gt;需同網段，操作最方便。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;mini&quot;&gt;&lt;b&gt;115200&lt;/b&gt;&lt;span&gt;序列通訊鮑率。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;mini&quot;&gt;&lt;b&gt;sysop&lt;/b&gt;&lt;span&gt;教材設定的登入帳密。&lt;/span&gt;&lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;terminal&quot; style=&quot;margin-top:16px&quot;&gt;
+            &lt;div class=&quot;terminal-head&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span&gt;login terminal&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;terminal-body&quot;&gt;
+              &lt;div class=&quot;cmd&quot;&gt;&lt;code&gt;raspberrypi login: sysop&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;sysop&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+              &lt;div class=&quot;cmd&quot;&gt;&lt;code&gt;Password: sysop&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;sysop&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+              &lt;div class=&quot;cmd&quot;&gt;&lt;code&gt;sysop@raspberrypi:~ $&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;sysop@raspberrypi:~ $&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;details style=&quot;margin-top:16px&quot;&gt;&lt;summary&gt;連不上怎麼辦？&lt;/summary&gt;&lt;p&gt;先確認 USB‑TTL 有被電腦辨識，再檢查 COM Port、鮑率 115200、TX/RX 是否交叉、GND 是否共地。若畫面亂碼，優先檢查鮑率。&lt;/p&gt;&lt;/details&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
 
-      <div class="explain-grid">
-        <article class="explain-card">
-          <h3>1. 設定門檻</h3>
-          <p>先定義 L1、L2、L3 三個數值。當合成加速度超過不同門檻，就進入不同警報等級。</p>
-        </article>
-        <article class="explain-card">
-          <h3>2. 讀取三軸</h3>
-          <p>MPU6050 會回傳 X、Y、Z 原始資料，程式把它換算成以 g 為單位的加速度。</p>
-        </article>
-        <article class="explain-card">
-          <h3>3. 合成 PGA</h3>
-          <p>用三軸向量長度估計整體晃動強度：X、Y、Z 任一方向晃很大，合成值都會上升。</p>
-        </article>
-        <article class="explain-card">
-          <h3>4. 控制警報</h3>
-          <p>L1 用呼吸燈與低頻提示，L2 用閃燈與雙音，L3 用快閃與高頻警報。</p>
-        </article>
-        <article class="explain-card">
-          <h3>5. 推播與冷卻</h3>
-          <p>超過門檻後送 Discord 訊息，但用 7 秒冷卻時間避免一直洗版。</p>
-        </article>
-        <article class="explain-card">
-          <h3>6. 安全下線</h3>
-          <p>按 Ctrl+C 結束時，程式會停止 PWM 並清理 GPIO，讓 LED 與蜂鳴器回到安全狀態。</p>
-        </article>
-      </div>
+    &lt;section id=&quot;linux&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;Linux 指令速查&lt;/h2&gt;
+        &lt;p&gt;用下方搜尋框找指令，按「複製」可直接貼到終端機。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;input id=&quot;cmdSearch&quot; class=&quot;searchbox&quot; placeholder=&quot;搜尋：例如 Wi-Fi、重開機、查看 IP、複製檔案...&quot; /&gt;
+        &lt;div class=&quot;terminal&quot;&gt;
+          &lt;div class=&quot;terminal-head&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span&gt;command palette&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;terminal-body&quot; id=&quot;cmdList&quot;&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;切換資料夾 cd 目錄&quot;&gt;&lt;code&gt;cd 目錄名稱&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;cd &quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;回上一層 cd&quot;&gt;&lt;code&gt;cd ..&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;cd ..&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;回家目錄 home&quot;&gt;&lt;code&gt;cd ~&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;cd ~&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;列出檔案 ls&quot;&gt;&lt;code&gt;ls&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;ls&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;目前位置 pwd&quot;&gt;&lt;code&gt;pwd&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;pwd&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;重開機 reboot&quot;&gt;&lt;code&gt;sudo reboot&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;sudo reboot&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;關機 poweroff&quot;&gt;&lt;code&gt;sudo poweroff&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;sudo poweroff&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;Wi-Fi 設定 nmtui&quot;&gt;&lt;code&gt;sudo nmtui&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;sudo nmtui&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;查看 IP ifconfig 網路&quot;&gt;&lt;code&gt;ifconfig&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;ifconfig&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;查看連上哪個 Wi-Fi iwconfig&quot;&gt;&lt;code&gt;iwconfig&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;iwconfig&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;複製檔案 cp&quot;&gt;&lt;code&gt;cp 檔案 指定目錄&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;cp &quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;刪除檔案 rm&quot;&gt;&lt;code&gt;rm 檔案&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;rm &quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+            &lt;div class=&quot;cmd&quot; data-key=&quot;移動檔案 改名 mv&quot;&gt;&lt;code&gt;mv 舊檔名 新檔名&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;mv &quot;&gt;複製&lt;/button&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
 
-      <div class="code-tabs panel">
-        <div class="tab-buttons" role="tablist" aria-label="程式碼片段">
-          <button role="tab" aria-selected="true" data-tab="params">門檻與腳位</button>
-          <button role="tab" aria-selected="false" data-tab="sensor">三軸讀值</button>
-          <button role="tab" aria-selected="false" data-tab="level">分級判斷</button>
-          <button role="tab" aria-selected="false" data-tab="alert">Discord 推播</button>
-        </div>
-        <article class="tab-panel active" id="tab-params">
-          <button class="copy" data-copy="codeParams">複製</button>
-          <pre><code id="codeParams">THRESHOLD_L1 = 1.0
-THRESHOLD_L2 = 1.5
-THRESHOLD_L3 = 2.0
-COOLDOWN_TIME = 7
-LED_PIN = 18
-BUZZER_PIN = 24</code></pre>
-        </article>
-        <article class="tab-panel" id="tab-sensor">
-          <button class="copy" data-copy="codeSensor">複製</button>
-          <pre><code id="codeSensor">acc_x = read_raw_data(ACCEL_XOUT_H) / 16384.0
-acc_y = read_raw_data(ACCEL_XOUT_H + 2) / 16384.0
-acc_z = read_raw_data(ACCEL_XOUT_H + 4) / 16384.0
+    &lt;section id=&quot;wiring&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;接線互動卡&lt;/h2&gt;
+        &lt;p&gt;切換不同模組，快速查看要接到 Raspberry Pi 的哪個腳位。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;tabs&quot;&gt;
+          &lt;button class=&quot;tab active&quot; data-tab=&quot;uart&quot;&gt;UART 線&lt;/button&gt;
+          &lt;button class=&quot;tab&quot; data-tab=&quot;led&quot;&gt;LED / 蜂鳴器&lt;/button&gt;
+          &lt;button class=&quot;tab&quot; data-tab=&quot;mpu&quot;&gt;MPU6050&lt;/button&gt;
+          &lt;button class=&quot;tab&quot; data-tab=&quot;breadboard&quot;&gt;麵包板&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;tab-panel active&quot; id=&quot;uart&quot;&gt;
+          &lt;div class=&quot;wire-grid&quot;&gt;
+            &lt;div class=&quot;wire-card&quot;&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;&lt;i class=&quot;color-dot&quot; style=&quot;background:#111&quot;&gt;&lt;/i&gt;USB‑TTL GND&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;Pi GND&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;&lt;i class=&quot;color-dot&quot; style=&quot;background:#fff;border:1px solid #aaa&quot;&gt;&lt;/i&gt;USB‑TTL TX&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;Pi RX / GPIO15&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;&lt;i class=&quot;color-dot&quot; style=&quot;background:#2f8f63&quot;&gt;&lt;/i&gt;USB‑TTL RX&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;Pi TX / GPIO14&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;&lt;i class=&quot;color-dot&quot; style=&quot;background:#d94d45&quot;&gt;&lt;/i&gt;紅色 VCC&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;不接&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div class=&quot;card warning&quot; style=&quot;box-shadow:none&quot;&gt;&lt;span class=&quot;tag&quot;&gt;注意&lt;/span&gt;&lt;h3&gt;TX / RX 必須交叉&lt;/h3&gt;&lt;p&gt;傳送端要接接收端，因此 USB‑TTL 的 TX 接 Pi 的 RX；USB‑TTL 的 RX 接 Pi 的 TX。紅色電源線不接，避免燒壞板子。&lt;/p&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;tab-panel&quot; id=&quot;led&quot;&gt;
+          &lt;div class=&quot;wire-grid&quot;&gt;
+            &lt;div class=&quot;wire-card&quot;&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;LED 長腳 / 蜂鳴器正極&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;GPIO18&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;LED 短腳 / 蜂鳴器負極&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;GND&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div&gt;&lt;h3&gt;測試程式&lt;/h3&gt;&lt;div class=&quot;terminal&quot;&gt;&lt;div class=&quot;terminal-head&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span&gt;gpio test&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;terminal-body&quot;&gt;&lt;div class=&quot;cmd&quot;&gt;&lt;code&gt;python3 LED_test.py&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;python3 LED_test.py&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;tab-panel&quot; id=&quot;mpu&quot;&gt;
+          &lt;div class=&quot;wire-grid&quot;&gt;
+            &lt;div class=&quot;wire-card&quot;&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;MPU6050 VCC&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;3.3V&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;MPU6050 GND&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;GND&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;MPU6050 SDA&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;GPIO2 / SDA&lt;/span&gt;&lt;/div&gt;
+              &lt;div class=&quot;wire-row&quot;&gt;&lt;span&gt;MPU6050 SCL&lt;/span&gt;&lt;span class=&quot;pin&quot;&gt;GPIO3 / SCL&lt;/span&gt;&lt;/div&gt;
+            &lt;/div&gt;
+            &lt;div&gt;&lt;h3&gt;測試程式&lt;/h3&gt;&lt;div class=&quot;terminal&quot;&gt;&lt;div class=&quot;terminal-head&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span&gt;mpu6050 test&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;terminal-body&quot;&gt;&lt;div class=&quot;cmd&quot;&gt;&lt;code&gt;python3 mpu6050_test.py&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;python3 mpu6050_test.py&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;tab-panel&quot; id=&quot;breadboard&quot;&gt;
+          &lt;div class=&quot;grid cols-2&quot;&gt;
+            &lt;div class=&quot;card&quot; style=&quot;box-shadow:none&quot;&gt;&lt;span class=&quot;tag&quot;&gt;中間區&lt;/span&gt;&lt;h3&gt;橫向五孔相通&lt;/h3&gt;&lt;p&gt;麵包板中間每一列通常是 5 個孔相通，左右兩邊中間有溝槽隔開。&lt;/p&gt;&lt;/div&gt;
+            &lt;div class=&quot;card&quot; style=&quot;box-shadow:none&quot;&gt;&lt;span class=&quot;tag&quot;&gt;電源軌&lt;/span&gt;&lt;h3&gt;兩側直向相通&lt;/h3&gt;&lt;p&gt;紅色正電、藍色或黑色接地，常用來分配 3.3V / 5V 與 GND。&lt;/p&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
 
-total_accel = math.sqrt(acc_x**2 + acc_y**2 + acc_z**2)</code></pre>
-        </article>
-        <article class="tab-panel" id="tab-level">
-          <button class="copy" data-copy="codeLevel">複製</button>
-          <pre><code id="codeLevel">if total_accel >= THRESHOLD_L3:
-    current_level = 3
-elif total_accel >= THRESHOLD_L2:
-    current_level = 2
-elif total_accel >= THRESHOLD_L1:
-    current_level = 1
-else:
-    current_level = 0</code></pre>
-        </article>
-        <article class="tab-panel" id="tab-alert">
-          <button class="copy" data-copy="codeAlert">複製</button>
-          <pre><code id="codeAlert">if current_timestamp - last_alert_time > COOLDOWN_TIME:
-    send_discord_alert(total_accel, level_text)
-    last_alert_time = current_timestamp</code></pre>
-        </article>
-      </div>
-    </section>
+    &lt;section id=&quot;discord&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;Discord Webhook 警報&lt;/h2&gt;
+        &lt;p&gt;Webhook 讓 Raspberry Pi 的 Python 程式可以把警報直接送到 Discord 頻道。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid cols-2&quot;&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;建立流程&lt;/h3&gt;
+          &lt;div class=&quot;steps&quot;&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;進入指定 Discord 伺服器&lt;/h3&gt;&lt;p&gt;選擇自己組別對應的頻道或 Webhook。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;伺服器設定 → 整合 → Webhook&lt;/h3&gt;&lt;p&gt;建立或複製自己的 Webhook URL。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;放入 Python 程式&lt;/h3&gt;&lt;p&gt;程式透過 URL 將訊息 POST 到 Discord。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;step&quot;&gt;&lt;div&gt;&lt;h3&gt;執行測試&lt;/h3&gt;&lt;p&gt;確認 Discord 頻道能看到測試訊息。&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;card&quot;&gt;
+          &lt;h3&gt;測試指令&lt;/h3&gt;
+          &lt;div class=&quot;terminal&quot;&gt;&lt;div class=&quot;terminal-head&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span&gt;webhook test&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;terminal-body&quot;&gt;&lt;div class=&quot;cmd&quot;&gt;&lt;code&gt;python3 discord_test.py&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;python3 discord_test.py&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;details style=&quot;margin-top:16px&quot;&gt;&lt;summary&gt;Webhook URL 要保密嗎？&lt;/summary&gt;&lt;p&gt;要。Webhook URL 等同於發訊息權限，若外流，別人可能會往你的 Discord 頻道亂發訊息。&lt;/p&gt;&lt;/details&gt;
+          &lt;details style=&quot;margin-top:12px&quot;&gt;&lt;summary&gt;測試沒有訊息怎麼辦？&lt;/summary&gt;&lt;p&gt;檢查 URL 是否完整、Pi 是否連上網路、頻道權限是否正確，以及程式是否真的執行到發送訊息的段落。&lt;/p&gt;&lt;/details&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
 
-    <section class="section" id="report">
-      <div class="section-title">
-        <p class="kicker">Presentation Text</p>
-        <h2>可直接放入成果報告的文字</h2>
-        <p>以下文字已調成比較正式但不艱澀的語氣，可以直接放在網頁成果報告、簡報或口頭發表稿中。</p>
-      </div>
+    &lt;section id=&quot;quake&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;MPU6050 簡易地震儀&lt;/h2&gt;
+        &lt;p&gt;MPU6050 讀取三軸加速度，程式判斷震動是否超過門檻，超過後發送警報。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid cols-3&quot;&gt;
+        &lt;article class=&quot;card&quot;&gt;&lt;span class=&quot;tag&quot;&gt;X 軸&lt;/span&gt;&lt;h3&gt;左右震動&lt;/h3&gt;&lt;p&gt;可用來觀察水平晃動的一個方向，展示時左右搖動會有較明顯變化。&lt;/p&gt;&lt;/article&gt;
+        &lt;article class=&quot;card&quot;&gt;&lt;span class=&quot;tag&quot;&gt;Y 軸&lt;/span&gt;&lt;h3&gt;前後震動&lt;/h3&gt;&lt;p&gt;另一個水平分量，若感測器方向不同，X / Y 的代表方向也會改變。&lt;/p&gt;&lt;/article&gt;
+        &lt;article class=&quot;card&quot;&gt;&lt;span class=&quot;tag&quot;&gt;Z 軸&lt;/span&gt;&lt;h3&gt;上下震動&lt;/h3&gt;&lt;p&gt;靜止時會受重力影響，因此地震儀通常看變化量，而不是只看原始值。&lt;/p&gt;&lt;/article&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot; style=&quot;margin-top:18px&quot;&gt;
+        &lt;h3&gt;執行主程式&lt;/h3&gt;
+        &lt;div class=&quot;terminal&quot;&gt;&lt;div class=&quot;terminal-head&quot;&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span class=&quot;dot&quot;&gt;&lt;/span&gt;&lt;span&gt;seismic station&lt;/span&gt;&lt;/div&gt;&lt;div class=&quot;terminal-body&quot;&gt;&lt;div class=&quot;cmd&quot;&gt;&lt;code&gt;python3 main_seismic_station.py&lt;/code&gt;&lt;button class=&quot;copy&quot; data-copy=&quot;python3 main_seismic_station.py&quot;&gt;複製&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;flow&quot; style=&quot;margin-top:16px&quot;&gt;
+          &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;📟&lt;/div&gt;&lt;b&gt;讀取感測器&lt;/b&gt;&lt;span&gt;取得 X/Y/Z 加速度。&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;📈&lt;/div&gt;&lt;b&gt;計算震動&lt;/b&gt;&lt;span&gt;轉成震動強度或變化量。&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;🎚️&lt;/div&gt;&lt;b&gt;門檻判斷&lt;/b&gt;&lt;span&gt;比較是否超標。&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;💡&lt;/div&gt;&lt;b&gt;本機警報&lt;/b&gt;&lt;span&gt;LED / 蜂鳴器提示。&lt;/span&gt;&lt;/div&gt;
+          &lt;div class=&quot;flow-item&quot;&gt;&lt;div class=&quot;flow-icon&quot;&gt;📣&lt;/div&gt;&lt;b&gt;遠端推播&lt;/b&gt;&lt;span&gt;傳送 Discord 訊息。&lt;/span&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
 
-      <div class="report-grid">
-        <article class="report-card">
-          <h3>研究動機</h3>
-          <p>地震波看不見也摸不到，對初學者來說常停留在課本圖像。本專題利用 Raspberry Pi 與 MPU6050 感測器，把桌面震動轉換成即時數值、波形與警報，讓地震觀測的概念可以被實際操作與觀察。</p>
-        </article>
-        <article class="report-card">
-          <h3>系統架構</h3>
-          <p>系統分成感測、分析、反應與推播四部分。感測器讀取三軸加速度；程式計算合成加速度與最高 PGA；LED 與蜂鳴器提供現場警報；Discord Webhook 則負責雲端通知。</p>
-        </article>
-        <article class="report-card">
-          <h3>互動設計</h3>
-          <p>網頁模擬器提供震動強度、雜訊、方向與門檻調整，讓觀察者能比較上下晃、左右晃與不同震動等級的差異，也能理解門檻設定對誤報與漏報的影響。</p>
-        </article>
-        <article class="report-card">
-          <h3>限制與改良</h3>
-          <p>本系統適合教學與原型展示，但不能取代正式地震測站。後續可加入濾波、移動平均、有效震動時長、資料儲存與網頁即時串流，讓判斷更穩定。</p>
-        </article>
-      </div>
 
-      <div class="faq panel">
-        <h3>展示時可以這樣回答</h3>
-        <details><summary>為什麼靜止時 Z 軸接近 1 g？</summary><p>因為加速度計會量到重力。感測器平放時，重力多半落在 Z 軸，所以 Z 軸常接近 1 g。</p></details>
-        <details><summary>為什麼要看合成加速度？</summary><p>只看單一方向可能漏掉其他方向的晃動。合成加速度把 X、Y、Z 一起考慮，較適合做簡易警報判斷。</p></details>
-        <details><summary>為什麼需要警報冷卻時間？</summary><p>震動可能連續好幾秒，如果每次超過門檻都傳訊息，Discord 會被洗版，所以主程式設定 7 秒冷卻。</p></details>
-        <details><summary>如果太容易觸發怎麼辦？</summary><p>可以提高 L1、L2、L3 門檻，固定好感測器，或加入移動平均、低通濾波與有效震動時長。</p></details>
-      </div>
-    </section>
+    &lt;section id=&quot;program&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;你的地震儀主程式&lt;/h2&gt;
+        &lt;p&gt;已把你提供的 Raspberry Pi 地震儀 Python 程式整合進網頁：包含 GPIO18 LED、GPIO24 蜂鳴器、MPU6050、Discord Webhook、三級震動門檻與終端機進度條。&lt;/p&gt;
+      &lt;/div&gt;
 
-    <section class="section github-section" id="github">
-      <div class="section-title">
-        <p class="kicker">GitHub Pages</p>
-        <h2>如何部署到 GitHub</h2>
-        <p>這份網站是純 HTML、CSS、JavaScript，不需要資料庫，也不需要後端伺服器，因此可以直接放到 GitHub Pages。</p>
-      </div>
+      &lt;div class=&quot;program-hero&quot;&gt;
+        &lt;article class=&quot;card warning&quot;&gt;
+          &lt;span class=&quot;tag&quot;&gt;程式重點&lt;/span&gt;
+          &lt;h3&gt;微型地震預警與環境監測系統&lt;/h3&gt;
+          &lt;p&gt;這份程式會即時讀取 MPU6050 的 X/Y/Z 三軸加速度，計算合成加速度，依照 L1、L2、L3 門檻觸發不同 LED 與蜂鳴器效果，並用 Discord Webhook 傳送警報。&lt;/p&gt;
+          &lt;div class=&quot;param-grid&quot;&gt;
+            &lt;div class=&quot;param-card&quot;&gt;&lt;b&gt;GPIO18&lt;/b&gt;&lt;span&gt;LED PWM 輸出，支援呼吸燈與爆閃。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;param-card&quot;&gt;&lt;b&gt;GPIO24&lt;/b&gt;&lt;span&gt;蜂鳴器 PWM 輸出，支援不同頻率警報聲。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;param-card&quot;&gt;&lt;b&gt;0x68&lt;/b&gt;&lt;span&gt;MPU6050 的 I2C 位址。&lt;/span&gt;&lt;/div&gt;
+            &lt;div class=&quot;param-card&quot;&gt;&lt;b&gt;7 秒&lt;/b&gt;&lt;span&gt;Discord 警報冷卻時間，避免洗版。&lt;/span&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/article&gt;
 
-      <div class="deploy-cards">
-        <article class="deploy-card">
-          <h3>方法 A：直接上傳</h3>
-          <ol>
-            <li>建立新的 GitHub repository。</li>
-            <li>上傳 <code>index.html</code>、<code>assets</code> 資料夾、<code>main_seismic_station.py</code>、<code>README.md</code>。</li>
-            <li>進入 <b>Settings → Pages</b>。</li>
-            <li>Source 選 <b>Deploy from a branch</b>。</li>
-            <li>Branch 選 <b>main / root</b>，等待網址產生。</li>
-          </ol>
-        </article>
-        <article class="deploy-card code-card">
-          <h3>方法 B：Git 指令</h3>
-          <button class="copy" data-copy="gitCode">複製</button>
-          <pre><code id="gitCode">git init
-git add .
-git commit -m "Add Raspberry Pi seismic station website"
-git branch -M main
-git remote add origin https://github.com/你的帳號/你的repo名稱.git
-git push -u origin main</code></pre>
-        </article>
-      </div>
+        &lt;article class=&quot;card&quot;&gt;
+          &lt;span class=&quot;tag&quot;&gt;震動等級&lt;/span&gt;
+          &lt;h3&gt;三級門檻判斷&lt;/h3&gt;
+          &lt;table class=&quot;level-table&quot; aria-label=&quot;seismic threshold table&quot;&gt;
+            &lt;tr&gt;&lt;th&gt;等級&lt;/th&gt;&lt;th&gt;門檻&lt;/th&gt;&lt;th&gt;輸出效果&lt;/th&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;td&gt;🟡 L1&lt;/td&gt;&lt;td&gt;≥ 1.0 g&lt;/td&gt;&lt;td&gt;呼吸燈＋低頻提示音&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;td&gt;🟠 L2&lt;/td&gt;&lt;td&gt;≥ 1.5 g&lt;/td&gt;&lt;td&gt;閃爍 LED＋雙音交替蜂鳴&lt;/td&gt;&lt;/tr&gt;
+            &lt;tr&gt;&lt;td&gt;🔴 L3&lt;/td&gt;&lt;td&gt;≥ 2.0 g&lt;/td&gt;&lt;td&gt;高亮爆閃＋空襲警報式高音&lt;/td&gt;&lt;/tr&gt;
+          &lt;/table&gt;
+          &lt;details style=&quot;margin-top:12px&quot;&gt;&lt;summary&gt;為什麼使用合成加速度？&lt;/summary&gt;&lt;p&gt;程式把 X、Y、Z 三軸加速度用向量長度合成，讓不同方向的晃動都能反映到同一個震動強度數值中。&lt;/p&gt;&lt;/details&gt;
+        &lt;/article&gt;
+      &lt;/div&gt;
 
-      <div class="warning-note">
-        <b>重要：</b>GitHub Pages 只能展示網頁模擬，不能直接控制你的 Raspberry Pi 硬體。真正控制 LED、蜂鳴器與 MPU6050 的是 Raspberry Pi 本機上的 Python 程式。
-      </div>
-    </section>
-  </main>
+      &lt;div class=&quot;grid cols-2&quot; style=&quot;margin-top:18px&quot;&gt;
+        &lt;article class=&quot;card&quot;&gt;
+          &lt;h3&gt;主程式邏輯拆解&lt;/h3&gt;
+          &lt;div class=&quot;logic-list&quot;&gt;
+            &lt;div class=&quot;logic-item&quot;&gt;&lt;div class=&quot;num&quot;&gt;1&lt;/div&gt;&lt;div&gt;&lt;b&gt;初始化硬體&lt;/b&gt;&lt;span&gt;設定 GPIO BCM 模式，啟動 LED 與蜂鳴器 PWM，並喚醒 MPU6050。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;logic-item&quot;&gt;&lt;div class=&quot;num&quot;&gt;2&lt;/div&gt;&lt;div&gt;&lt;b&gt;讀取三軸資料&lt;/b&gt;&lt;span&gt;從 MPU6050 暫存器讀取 X、Y、Z 原始值，再換算成 g。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;logic-item&quot;&gt;&lt;div class=&quot;num&quot;&gt;3&lt;/div&gt;&lt;div&gt;&lt;b&gt;計算 PGA 紀錄&lt;/b&gt;&lt;span&gt;用合成加速度代表即時震度，並保留目前最高 PGA 紀錄。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;logic-item&quot;&gt;&lt;div class=&quot;num&quot;&gt;4&lt;/div&gt;&lt;div&gt;&lt;b&gt;判斷警報等級&lt;/b&gt;&lt;span&gt;依照 1.0g、1.5g、2.0g 分成 L1、L2、L3。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;logic-item&quot;&gt;&lt;div class=&quot;num&quot;&gt;5&lt;/div&gt;&lt;div&gt;&lt;b&gt;觸發本機與雲端警報&lt;/b&gt;&lt;span&gt;控制 LED、蜂鳴器，同時透過 Discord Webhook 發送警報訊息。&lt;/span&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/article&gt;
 
-  <footer class="footer">
-    <p>Raspberry Pi 微型地震儀｜互動式成果展示網頁</p>
-    <a href="#top">回到最上方 ↑</a>
+        &lt;article class=&quot;card&quot;&gt;
+          &lt;h3&gt;震動門檻互動模擬&lt;/h3&gt;
+          &lt;p&gt;拖曳滑桿可以模擬程式中的 &lt;b&gt;total_accel&lt;/b&gt;，看它會被判定成哪一級警報。&lt;/p&gt;
+          &lt;div class=&quot;simulator&quot;&gt;
+            &lt;label for=&quot;accelSlider&quot;&gt;&lt;span&gt;合成加速度&lt;/span&gt;&lt;output id=&quot;accelOut&quot;&gt;0.80 g&lt;/output&gt;&lt;/label&gt;
+            &lt;input id=&quot;accelSlider&quot; type=&quot;range&quot; min=&quot;0&quot; max=&quot;3.5&quot; value=&quot;0.8&quot; step=&quot;0.01&quot;&gt;
+            &lt;div class=&quot;seismic-bar-wrap&quot;&gt;&lt;div class=&quot;seismic-bar&quot; id=&quot;seismicBar&quot;&gt;&lt;/div&gt;&lt;/div&gt;
+            &lt;div class=&quot;alert-preview&quot; id=&quot;alertPreview&quot;&gt;✅ 安全狀態：未達一級門檻，LED 與蜂鳴器關閉。&lt;/div&gt;
+            &lt;div class=&quot;test-buttons&quot;&gt;
+              &lt;button data-g=&quot;0.75&quot;&gt;安全 0.75g&lt;/button&gt;
+              &lt;button data-g=&quot;1.10&quot;&gt;L1 1.10g&lt;/button&gt;
+              &lt;button data-g=&quot;1.70&quot;&gt;L2 1.70g&lt;/button&gt;
+              &lt;button data-g=&quot;2.30&quot;&gt;L3 2.30g&lt;/button&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+        &lt;/article&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;code-layout&quot; style=&quot;margin-top:18px&quot;&gt;
+        &lt;article class=&quot;card&quot;&gt;
+          &lt;span class=&quot;tag&quot;&gt;安全提醒&lt;/span&gt;
+          &lt;h3&gt;放進 Raspberry Pi 前先檢查&lt;/h3&gt;
+          &lt;p&gt;程式中的 Discord Webhook 目前仍是佔位文字；正式展示前，要把它換成你測試成功的 Webhook URL。Webhook 網址不要公開。&lt;/p&gt;
+          &lt;details open&gt;&lt;summary&gt;建議檔名&lt;/summary&gt;&lt;p&gt;可以存成 &lt;b&gt;main_seismic_station.py&lt;/b&gt;，再用 &lt;b&gt;python3 main_seismic_station.py&lt;/b&gt; 執行。&lt;/p&gt;&lt;/details&gt;
+          &lt;details&gt;&lt;summary&gt;若 MPU6050 無法連線&lt;/summary&gt;&lt;p&gt;優先檢查 VCC、GND、SDA、SCL，並確認 Raspberry Pi 的 I2C 功能已開啟。&lt;/p&gt;&lt;/details&gt;
+          &lt;details&gt;&lt;summary&gt;若警報太敏感&lt;/summary&gt;&lt;p&gt;可以把 THRESHOLD_L1、THRESHOLD_L2、THRESHOLD_L3 整體調高，或加入背景雜訊校正。&lt;/p&gt;&lt;/details&gt;
+        &lt;/article&gt;
+
+        &lt;article&gt;
+          &lt;div class=&quot;code-toolbar&quot;&gt;
+            &lt;strong&gt;main_seismic_station.py&lt;/strong&gt;
+            &lt;div class=&quot;code-actions&quot;&gt;
+              &lt;button class=&quot;small-btn&quot; id=&quot;copyFullCode&quot;&gt;複製完整程式碼&lt;/button&gt;
+              &lt;button class=&quot;small-btn&quot; id=&quot;downloadFullCode&quot;&gt;下載 .py&lt;/button&gt;
+            &lt;/div&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;codebox&quot;&gt;&lt;pre&gt;&lt;code id=&quot;fullSeismicCode&quot;&gt;import smbus
+import time
+import math
+import requests
+from datetime import datetime
+import RPi.GPIO as GPIO
+
+# ==============================================================================
+#  核心參數設定區
+# ==============================================================================
+# ⚠️ 請將下方字串替換為你測試成功的 Discord Webhook 網址（若無請保持原樣）
+DISCORD_WEBHOOK_URL = &amp;quot;在這裡貼上你的_Discord_Webhook_網址&amp;quot;
+
+# 三級震動門檻設定 (單位: g)
+THRESHOLD_L1 = 1.0  
+THRESHOLD_L2 = 1.5  
+THRESHOLD_L3 = 2.0  
+
+COOLDOWN_TIME = 7      # 警報冷卻時間 (單位: 秒)
+LED_PIN = 18             # 使用 GPIO 18 (支援硬體 PWM)
+BUZZER_PIN = 24          # 蜂鳴器使用 GPIO 24
+
+# ==============================================================================
+#  硬體初始化
+# ==============================================================================
+GPIO.setmode(GPIO.BCM)
+
+# 1. LED 初始化
+GPIO.setup(LED_PIN, GPIO.OUT)
+led_pwm = GPIO.PWM(LED_PIN, 1000)
+led_pwm.start(0)
+
+# 2. 蜂鳴器初始化
+GPIO.setup(BUZZER_PIN, GPIO.OUT)
+buzzer_pwm = GPIO.PWM(BUZZER_PIN, 2000)
+buzzer_pwm.start(0)
+
+# 3. MPU6050 I2C 初始化
+Device_Address = 0x68
+PWR_MGMT_1   = 0x6B
+ACCEL_XOUT_H = 0x3B
+
+bus = smbus.SMBus(1)
+try:
+    bus.write_byte_data(Device_Address, PWR_MGMT_1, 1) # 喚醒感測器
+    print(&amp;quot;\033[92m[系統] ✅ MPU6050 硬體初始化成功。\033[0m&amp;quot;)
+except OSError:
+    print(&amp;quot;\033[91m[錯誤] ❌ 無法連線至 MPU6050，請檢查線路是否插緊。\033[0m&amp;quot;)
+    GPIO.cleanup()
+    exit()
+
+# ==============================================================================
+#  功能函式定義
+# ==============================================================================
+def read_raw_data(addr):
+    high = bus.read_byte_data(Device_Address, addr)
+    low = bus.read_byte_data(Device_Address, addr+1)
+    value = ((high &amp;lt;&amp;lt; 8) | low)
+    if value &amp;gt; 32768:
+        value = value - 65536
+    return value
+
+def send_discord_alert(accel_val, level_title):
+    if &amp;quot;在這裡貼上你的&amp;quot; in DISCORD_WEBHOOK_URL or not DISCORD_WEBHOOK_URL.startswith(&amp;quot;http&amp;quot;):
+        return
+
+    current_time_str = datetime.now().strftime(&amp;quot;%Y-%m-%d %H:%M:%S.%f&amp;quot;)[:-3]
+    payload = {
+        &amp;quot;content&amp;quot;: f&amp;quot;🚨 **【地震觀測站警報發布】** 🚨\n&amp;quot;
+                   f&amp;quot;📢 **警報等級：** {level_title}\n&amp;quot;
+                   f&amp;quot;📅 **觸發時間：** `{current_time_str}`\n&amp;quot;
+                   f&amp;quot;📈 **最大合成加速度：** **{accel_val:.3f} g**\n&amp;quot;
+                   f&amp;quot;💡 *現場警報器與 LED 燈組已同步全力運作中！*&amp;quot;
+    }
+    try:
+        requests.post(DISCORD_WEBHOOK_URL, json=payload, timeout=5)
+    except Exception:
+        pass # 忽略網路報錯，確保現場運作順暢
+
+# ==============================================================================
+#  主迴圈監測邏輯
+# ==============================================================================
+last_alert_time = 0
+max_pga_record = 0.0  # ✨ 優化四：紀錄本次實驗啟動以來的「地表最大加速度」
+
+print(&amp;quot;\n=======================================================&amp;quot;)
+print(&amp;quot;  🌋 微型地震預警與環境監測系統 (成果發表終極版) 🌋 &amp;quot;)
+print(&amp;quot;=======================================================&amp;quot;)
+print(&amp;quot;正在即時採樣中... (欲停止監測或重設請按 Ctrl+C)\n&amp;quot;)
+
+try:
+    while True:
+        try:
+            # 1. 讀取三個軸向的原始資料
+            acc_x = read_raw_data(ACCEL_XOUT_H) / 16384.0
+            acc_y = read_raw_data(ACCEL_XOUT_H + 2) / 16384.0
+            acc_z = read_raw_data(ACCEL_XOUT_H + 4) / 16384.0
+        except OSError:
+            print(&amp;quot;⚠️ [警告] 訊號瞬間中斷，正在自動防護重試...&amp;quot;, end=&amp;#x27;\r&amp;#x27;)
+            time.sleep(0.05)
+            continue
+        
+        # 2. 計算三軸合成空間向量大小
+        total_accel = math.sqrt(acc_x**2 + acc_y**2 + acc_z**2)
+        
+        # ✨ 優化四：如果突破歷史最高紀錄，就地更新！
+        if total_accel &amp;gt; max_pga_record:
+            max_pga_record = total_accel
+        
+        # 3. 判斷當前震動等級與對應的「特效參數」
+        current_level = 0
+        level_text = &amp;quot;&amp;quot;
+        flash_period = 1.0  
+        buzzer_freq = 1000
+        led_brightness = 0
+
+        # ✨ 優化三：利用時間正弦波，為低階地震打造優雅的呼吸燈特效
+        # time.time() * 6 代表速度，透過 sin 讓數值在 0 ~ 1 之間來回起伏
+        breathing_brightness = int((math.sin(time.time() * 6) + 1) / 2 * 20) # 最高 20% 安全亮度
+
+        if total_accel &amp;gt;= THRESHOLD_L3:
+            current_level = 3
+            level_text = &amp;quot;🔴【三級：強烈有感地震】&amp;quot;
+            flash_period = 0.15 # 爆閃
+            # ✨ 優化二：三級地震採用「空襲警報式」高頻連續高音
+            buzzer_freq = 2500 if (int(time.time() * 10) % 2 == 0) else 2000
+            led_brightness = 40  # 提高亮度以彰顯災情
+            
+        elif total_accel &amp;gt;= THRESHOLD_L2:
+            current_level = 2
+            level_text = &amp;quot;🟠【二級：中度有感地震】&amp;quot;
+            flash_period = 0.4 
+            # ✨ 優化二：二級地震採用「救護車式」雙音頻交替切換 (逼～啵～)
+            buzzer_freq = 800 if (int(time.time() * 4) % 2 == 0) else 1300
+            led_brightness = 20
+            
+        elif total_accel &amp;gt;= THRESHOLD_L1:
+            current_level = 1
+            level_text = &amp;quot;🟡【一級：輕微有感地震】&amp;quot;
+            flash_period = 1.0 
+            buzzer_freq = 440   # 溫和低沉單音
+            led_brightness = breathing_brightness # 啟用呼吸燈特效
+
+        # ✨ 優化一：終端機動態進度條美化與色彩系統
+        # 以 3.5g 為滿格 (35 格) 進行比例計算
+        bar_length = min(int(total_accel * 10), 35)
+        bar = &amp;quot;█&amp;quot; * bar_length + &amp;quot;░&amp;quot; * (35 - bar_length)
+        
+        if current_level == 3:
+            color_code = &amp;quot;\033[91m&amp;quot;  # 搶眼紅
+        elif current_level == 2:
+            color_code = &amp;quot;\033[93m&amp;quot;  # 警告橘黃
+        elif current_level == 1:
+            color_code = &amp;quot;\033[96m&amp;quot;  # 水藍綠
+        else:
+            color_code = &amp;quot;\033[92m&amp;quot;  # 安全綠
+
+        # 終端機同一行不斷刷新，同時顯示動態能量條與右側的「歷史最大紀錄保持」
+        print(f&amp;quot;{color_code}[{bar}] 即時震度: {total_accel:.2f}g (L{current_level}) \033[0m | 🏆 \033[1;35m最高 PGA 紀錄: {max_pga_record:.2f} g\033[0m&amp;quot;, end=&amp;#x27;\r&amp;#x27;)
+
+        # 4. 執行硬體反應與報警
+        if current_level &amp;gt; 0:
+            # 針對二級與三級，實施週期性的閃爍與鳴叫
+            if current_level in [2, 3]:
+                if (time.time() % flash_period) &amp;lt; (flash_period / 2):
+                    led_pwm.ChangeDutyCycle(led_brightness)          
+                    buzzer_pwm.ChangeFrequency(buzzer_freq)
+                    buzzer_pwm.ChangeDutyCycle(30) # 固定 30% 電流輸出避免主動式蜂鳴器破音
+                else:
+                    led_pwm.ChangeDutyCycle(0)           
+                    buzzer_pwm.ChangeDutyCycle(0)        
+            else:
+                # 一級地震直接輸出平滑的呼吸燈，並維持單音鳴叫
+                led_pwm.ChangeDutyCycle(led_brightness)
+                buzzer_pwm.ChangeFrequency(buzzer_freq)
+                buzzer_pwm.ChangeDutyCycle(10) # 輕微提示音量
+
+            # Discord 雲端推播 (含冷卻機制)
+            current_timestamp = time.time()
+            if current_timestamp - last_alert_time &amp;gt; COOLDOWN_TIME:
+                # 在畫面上印出乾淨漂亮的警報發布觸發通知
+                print(f&amp;quot;\n\033[1;33m🔥 [觀測站事件發布] {level_text}！數值: {total_accel:.2f} g\033[0m&amp;quot;)
+                send_discord_alert(total_accel, level_text)
+                last_alert_time = current_timestamp
+        else:
+            # 安全無事狀態，全部歸零
+            led_pwm.ChangeDutyCycle(0)
+            buzzer_pwm.ChangeDutyCycle(0)
+            
+        time.sleep(0.04) # 稍微提高採樣率至每秒約 25 次，抓取晃動更靈敏
+
+except KeyboardInterrupt:
+    print(&amp;quot;\n\n\033[95m[系統] 收到終止指令，正在安全下線觀測站...&amp;quot;)
+    led_pwm.stop()
+    buzzer_pwm.stop()
+    GPIO.cleanup()
+    print(&amp;quot;[系統] 所有硬體資源已安全釋放。最大 PGA 歷史紀錄為: {:.2f} g。再見！\033[0m&amp;quot;.format(max_pga_record))&lt;/code&gt;&lt;/pre&gt;&lt;/div&gt;
+        &lt;/article&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+
+    &lt;section id=&quot;showcase&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;成果展示區&lt;/h2&gt;
+        &lt;p&gt;這裡整理實際展示影片、預期成果、製作過程中遇到的困難，以及最後採用的解決方式。&lt;/p&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;showcase-layout&quot;&gt;
+        &lt;article class=&quot;card&quot;&gt;
+          &lt;span class=&quot;tag&quot;&gt;Demo Video&lt;/span&gt;
+          &lt;h3&gt;Raspberry Pi 地震儀成果影片&lt;/h3&gt;
+          &lt;div class=&quot;media-frame video-frame&quot; style=&quot;margin-top:12px&quot;&gt;
+            &lt;video controls preload=&quot;metadata&quot; playsinline&gt;
+              &lt;source src=&quot;https://raw.githubusercontent.com/yaxin06/2026_raspberrypi/main/%E5%AF%A6%E9%A9%97%E6%88%90%E6%9E%9C%E5%BD%B1%E7%89%87.mp4&quot; type=&quot;video/mp4&quot;&gt;
+              你的瀏覽器不支援影片播放，請使用下方原始連結觀看成果影片。
+            &lt;/video&gt;
+          &lt;/div&gt;
+          &lt;a class=&quot;source-link&quot; href=&quot;https://github.com/yaxin06/2026_raspberrypi/blob/main/%E5%AF%A6%E9%A9%97%E6%88%90%E6%9E%9C%E5%BD%B1%E7%89%87.mp4&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;↗ GitHub 原始影片連結&lt;/a&gt;
+          &lt;p class=&quot;credit&quot;&gt;&lt;em&gt;感謝雅涓做的影片超猛！&lt;/em&gt;&lt;/p&gt;
+        &lt;/article&gt;
+
+        &lt;aside class=&quot;result-notes&quot;&gt;
+          &lt;div class=&quot;note-card&quot;&gt;
+            &lt;h3&gt;🎯 預期成果&lt;/h3&gt;
+            &lt;ul&gt;
+              &lt;li&gt;隨著地震儀感受到的加速度變大，系統能即時反映震動強度。&lt;/li&gt;
+              &lt;li&gt;蜂鳴器的聲音會隨震動等級產生變化。&lt;/li&gt;
+              &lt;li&gt;LED 的燈光會隨震動變得更亮，讓現場展示更直覺。&lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;note-card&quot;&gt;
+            &lt;h3&gt;🧩 製作困難&lt;/h3&gt;
+            &lt;ul&gt;
+              &lt;li&gt;忘記製作步驟，需要重新對照說明書與程式流程。&lt;/li&gt;
+              &lt;li&gt;蜂鳴器在麵包板上插錯洞洞，導致警報輸出不穩定。&lt;/li&gt;
+              &lt;li&gt;燈泡因為線不夠，沒辦法改成並聯接法。&lt;/li&gt;
+              &lt;li&gt;地震預警系統的冷卻時間過長，影響連續展示時的警報反應。&lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;note-card&quot;&gt;
+            &lt;h3&gt;✅ 解決辦法&lt;/h3&gt;
+            &lt;ul&gt;
+              &lt;li&gt;在螢幕上新增視覺化效果，讓觀眾即使沒有立刻聽到蜂鳴器，也能看出震動等級變化。&lt;/li&gt;
+              &lt;li&gt;調整冷卻時間與警報呈現方式，使展示時的回饋更即時。&lt;/li&gt;
+              &lt;li&gt;將硬體接線與程式功能分區整理，降低展示前檢查錯誤的機率。&lt;/li&gt;
+            &lt;/ul&gt;
+          &lt;/div&gt;
+        &lt;/aside&gt;
+      &lt;/div&gt;
+
+      &lt;div class=&quot;showcase-media-grid&quot;&gt;
+        &lt;article class=&quot;media-card&quot;&gt;
+          &lt;div class=&quot;media-frame&quot;&gt;
+            &lt;img src=&quot;https://raw.githubusercontent.com/yaxin06/2026_raspberrypi/main/%E4%BF%AE%E6%AD%A3%E5%86%B7%E5%8D%BB%E6%99%82%E9%96%93.jpg&quot; alt=&quot;修正地震預警系統冷卻時間的成果照片&quot; loading=&quot;lazy&quot;&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;media-body&quot;&gt;
+            &lt;h3&gt;修正冷卻時間&lt;/h3&gt;
+            &lt;p&gt;針對「地震預警系統冷卻時間過長」的問題，加入畫面紀錄與調整說明，讓展示流程更順。&lt;/p&gt;
+            &lt;a class=&quot;source-link&quot; href=&quot;https://github.com/yaxin06/2026_raspberrypi/blob/main/%E4%BF%AE%E6%AD%A3%E5%86%B7%E5%8D%BB%E6%99%82%E9%96%93.jpg&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;開啟 GitHub 原始照片 ↗&lt;/a&gt;
+          &lt;/div&gt;
+        &lt;/article&gt;
+
+        &lt;article class=&quot;media-card&quot;&gt;
+          &lt;div class=&quot;media-frame&quot;&gt;
+            &lt;video controls preload=&quot;metadata&quot; playsinline&gt;
+              &lt;source src=&quot;https://raw.githubusercontent.com/yaxin06/2026_raspberrypi/main/%E5%AF%A6%E9%A9%97%E5%BD%B1%E7%89%87.mp4&quot; type=&quot;video/mp4&quot;&gt;
+              你的瀏覽器不支援影片播放，請使用下方 GitHub 連結開啟影片。
+            &lt;/video&gt;
+          &lt;/div&gt;
+          &lt;div class=&quot;media-body&quot;&gt;
+            &lt;h3&gt;螢幕視覺化效果&lt;/h3&gt;
+            &lt;p&gt;透過螢幕上的即時視覺化畫面，補強蜂鳴器與 LED 的展示效果，讓加速度變化更容易被觀察。&lt;/p&gt;
+            &lt;a class=&quot;source-link&quot; href=&quot;https://github.com/yaxin06/2026_raspberrypi/blob/main/%E5%AF%A6%E9%A9%97%E5%BD%B1%E7%89%87.mp4&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;開啟 GitHub 原始影片 ↗&lt;/a&gt;
+          &lt;/div&gt;
+        &lt;/article&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section id=&quot;checklist&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;實作檢查表&lt;/h2&gt;
+        &lt;p&gt;每完成一項就勾選，進度會自動更新；很適合實驗課或期末展示前檢查。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;progress-wrap&quot;&gt;&lt;div class=&quot;progress&quot;&gt;&lt;div class=&quot;bar&quot; id=&quot;bar&quot;&gt;&lt;/div&gt;&lt;/div&gt;&lt;div class=&quot;percent&quot; id=&quot;percent&quot;&gt;0%&lt;/div&gt;&lt;/div&gt;
+        &lt;div class=&quot;checklist&quot; id=&quot;checklistBox&quot;&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;確認 Raspberry Pi GPIO、GND、UART、I2C 腳位位置。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;關機狀態下接好 USB‑TTL，紅色線不接，TX/RX 交叉。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;MobaXterm 選 Serial，Port 正確，鮑率 115200。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;以 sysop / sysop 登入 Raspberry Pi。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;使用 sudo nmtui 連上 Wi‑Fi。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;使用 ifconfig 查到 wlan0 的 IP。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;改用 SSH 成功登入 Raspberry Pi。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;LED 或蜂鳴器接 GPIO18 與 GND，並通過 LED_test.py。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;MPU6050 接 VCC、GND、SDA、SCL，並通過 mpu6050_test.py。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;discord_test.py 能在 Discord 頻道看到測試訊息。&lt;/span&gt;&lt;/label&gt;
+          &lt;label class=&quot;check&quot;&gt;&lt;input type=&quot;checkbox&quot;&gt;&lt;span&gt;執行 main_seismic_station.py，確認震動超標會發送警報。&lt;/span&gt;&lt;/label&gt;
+        &lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section id=&quot;quiz&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;快速小測驗&lt;/h2&gt;
+        &lt;p&gt;測看看你是否掌握最容易出錯的地方。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;card&quot;&gt;
+        &lt;div class=&quot;quiz&quot; id=&quot;quizBox&quot;&gt;
+          &lt;div class=&quot;question&quot; data-answer=&quot;b&quot;&gt;&lt;h3&gt;1. USB‑TTL 的紅色 VCC 線在此教材中應該怎麼接？&lt;/h3&gt;&lt;div class=&quot;options&quot;&gt;&lt;div class=&quot;option&quot; data-opt=&quot;a&quot;&gt;接 Raspberry Pi 5V&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;b&quot;&gt;不接&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;c&quot;&gt;接 GPIO18&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;question&quot; data-answer=&quot;c&quot;&gt;&lt;h3&gt;2. Serial 通訊鮑率要設為多少？&lt;/h3&gt;&lt;div class=&quot;options&quot;&gt;&lt;div class=&quot;option&quot; data-opt=&quot;a&quot;&gt;9600&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;b&quot;&gt;57600&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;c&quot;&gt;115200&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;question&quot; data-answer=&quot;a&quot;&gt;&lt;h3&gt;3. MPU6050 的 SDA 應接 Raspberry Pi 哪個腳位？&lt;/h3&gt;&lt;div class=&quot;options&quot;&gt;&lt;div class=&quot;option&quot; data-opt=&quot;a&quot;&gt;GPIO2 / SDA&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;b&quot;&gt;GPIO18&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;c&quot;&gt;GND&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;question&quot; data-answer=&quot;b&quot;&gt;&lt;h3&gt;4. 查 Raspberry Pi IP 的常用指令是？&lt;/h3&gt;&lt;div class=&quot;options&quot;&gt;&lt;div class=&quot;option&quot; data-opt=&quot;a&quot;&gt;history&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;b&quot;&gt;ifconfig&lt;/div&gt;&lt;div class=&quot;option&quot; data-opt=&quot;c&quot;&gt;sudo poweroff&lt;/div&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+        &lt;button class=&quot;btn primary&quot; id=&quot;scoreBtn&quot; style=&quot;margin-top:16px&quot;&gt;計算分數&lt;/button&gt;
+        &lt;div class=&quot;score&quot; id=&quot;scoreBox&quot;&gt;&lt;/div&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;section id=&quot;trouble&quot;&gt;
+      &lt;div class=&quot;section-title&quot;&gt;
+        &lt;h2&gt;常見問題排除&lt;/h2&gt;
+        &lt;p&gt;展示前最常遇到的問題，可以先從這裡檢查。&lt;/p&gt;
+      &lt;/div&gt;
+      &lt;div class=&quot;grid cols-2&quot;&gt;
+        &lt;details&gt;&lt;summary&gt;Serial 沒畫面&lt;/summary&gt;&lt;p&gt;檢查電源、USB‑TTL Port、鮑率 115200、GND 是否共地，以及 TX/RX 是否交叉。&lt;/p&gt;&lt;/details&gt;
+        &lt;details&gt;&lt;summary&gt;SSH 連不上&lt;/summary&gt;&lt;p&gt;確認電腦與 Pi 在同一個 Wi‑Fi / 同網段，並用 ifconfig 重新確認 IP。&lt;/p&gt;&lt;/details&gt;
+        &lt;details&gt;&lt;summary&gt;LED 不亮&lt;/summary&gt;&lt;p&gt;確認長腳接 GPIO18、短腳接 GND；若仍不亮，檢查程式、LED 極性與限流電阻。&lt;/p&gt;&lt;/details&gt;
+        &lt;details&gt;&lt;summary&gt;MPU6050 沒數值&lt;/summary&gt;&lt;p&gt;確認 VCC、GND、SDA、SCL；SDA 接 GPIO2，SCL 接 GPIO3，並確認 I2C 已啟用。&lt;/p&gt;&lt;/details&gt;
+        &lt;details&gt;&lt;summary&gt;Discord 沒訊息&lt;/summary&gt;&lt;p&gt;檢查 webhook URL、網路連線、伺服器頻道權限與 discord_test.py 是否成功執行。&lt;/p&gt;&lt;/details&gt;
+        &lt;details&gt;&lt;summary&gt;震動太敏感或不敏感&lt;/summary&gt;&lt;p&gt;調整主程式中的震動門檻、有效震動時間、背景雜訊基準與積分區間。&lt;/p&gt;&lt;/details&gt;
+      &lt;/div&gt;
+    &lt;/section&gt;
+
+    &lt;div class=&quot;footer&quot;&gt;
+      &lt;b&gt;Raspberry Pi Seismic Lab&lt;/b&gt;&lt;br&gt;
+      互動式教材網頁｜適合課堂操作、報告展示與期末專題說明
+    &lt;/div&gt;
+  &lt;/main&gt;
+
+  &lt;script&gt;
+    const themeBtn = document.getElementById(&#x27;themeBtn&#x27;);
+    themeBtn.addEventListener(&#x27;click&#x27;, () =&gt; {
+      document.body.classList.toggle(&#x27;dark&#x27;);
+      themeBtn.textContent = document.body.classList.contains(&#x27;dark&#x27;) ? &#x27;淺色模式&#x27; : &#x27;深色模式&#x27;;
+    });
+
+    document.querySelectorAll(&#x27;.copy&#x27;).forEach(btn =&gt; {
+      btn.addEventListener(&#x27;click&#x27;, async () =&gt; {
+        const txt = btn.dataset.copy || &#x27;&#x27;;
+        try { await navigator.clipboard.writeText(txt); } catch(e) {
+          const ta = document.createElement(&#x27;textarea&#x27;); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand(&#x27;copy&#x27;); ta.remove();
+        }
+        const old = btn.textContent; btn.textContent = &#x27;已複製&#x27;; btn.classList.add(&#x27;copied&#x27;);
+        setTimeout(() =&gt; { btn.textContent = old; btn.classList.remove(&#x27;copied&#x27;); }, 1200);
+      });
+    });
+
+    document.querySelectorAll(&#x27;.tab&#x27;).forEach(tab =&gt; {
+      tab.addEventListener(&#x27;click&#x27;, () =&gt; {
+        document.querySelectorAll(&#x27;.tab&#x27;).forEach(t =&gt; t.classList.remove(&#x27;active&#x27;));
+        document.querySelectorAll(&#x27;.tab-panel&#x27;).forEach(p =&gt; p.classList.remove(&#x27;active&#x27;));
+        tab.classList.add(&#x27;active&#x27;);
+        document.getElementById(tab.dataset.tab).classList.add(&#x27;active&#x27;);
+      });
+    });
+
+    const search = document.getElementById(&#x27;cmdSearch&#x27;);
+    const cmdList = document.getElementById(&#x27;cmdList&#x27;);
+    search.addEventListener(&#x27;input&#x27;, () =&gt; {
+      const q = search.value.trim().toLowerCase();
+      cmdList.querySelectorAll(&#x27;.cmd&#x27;).forEach(row =&gt; {
+        const hay = (row.dataset.key + &#x27; &#x27; + row.innerText).toLowerCase();
+        row.style.display = hay.includes(q) ? &#x27;grid&#x27; : &#x27;none&#x27;;
+      });
+    });
+
+    const checks = document.querySelectorAll(&#x27;#checklistBox input&#x27;);
+    const bar = document.getElementById(&#x27;bar&#x27;);
+    const percent = document.getElementById(&#x27;percent&#x27;);
+    function updateProgress(){
+      const done = Array.from(checks).filter(c =&gt; c.checked).length;
+      const p = Math.round(done / checks.length * 100);
+      bar.style.width = p + &#x27;%&#x27;; percent.textContent = p + &#x27;%&#x27;;
+    }
+    checks.forEach(c =&gt; c.addEventListener(&#x27;change&#x27;, updateProgress));
+    updateProgress();
+
+    const chosen = new Map();
+    document.querySelectorAll(&#x27;.question&#x27;).forEach((q, idx) =&gt; {
+      q.querySelectorAll(&#x27;.option&#x27;).forEach(opt =&gt; {
+        opt.addEventListener(&#x27;click&#x27;, () =&gt; {
+          q.querySelectorAll(&#x27;.option&#x27;).forEach(o =&gt; o.classList.remove(&#x27;correct&#x27;,&#x27;wrong&#x27;));
+          chosen.set(idx, opt.dataset.opt);
+          const ans = q.dataset.answer;
+          opt.classList.add(opt.dataset.opt === ans ? &#x27;correct&#x27; : &#x27;wrong&#x27;);
+          if(opt.dataset.opt !== ans){
+            q.querySelector(`[data-opt=&quot;${ans}&quot;]`).classList.add(&#x27;correct&#x27;);
+          }
+        });
+      });
+    });
+    document.getElementById(&#x27;scoreBtn&#x27;).addEventListener(&#x27;click&#x27;, () =&gt; {
+      const questions = document.querySelectorAll(&#x27;.question&#x27;);
+      let s = 0;
+      questions.forEach((q, idx) =&gt; { if(chosen.get(idx) === q.dataset.answer) s++; });
+      const box = document.getElementById(&#x27;scoreBox&#x27;);
+      box.classList.add(&#x27;show&#x27;);
+      box.textContent = `你的分數：${s} / ${questions.length}。` + (s === questions.length ? &#x27; 很穩，可以上機操作！&#x27; : &#x27; 建議回去看接線卡與指令速查。&#x27;);
+    });
+
+
+    const accelSlider = document.getElementById(&#x27;accelSlider&#x27;);
+    const accelOut = document.getElementById(&#x27;accelOut&#x27;);
+    const seismicBar = document.getElementById(&#x27;seismicBar&#x27;);
+    const alertPreview = document.getElementById(&#x27;alertPreview&#x27;);
+    function renderSeismicSim(){
+      if(!accelSlider) return;
+      const v = Number(accelSlider.value);
+      accelOut.textContent = v.toFixed(2) + &#x27; g&#x27;;
+      seismicBar.style.width = Math.min(v / 3.5 * 100, 100) + &#x27;%&#x27;;
+      if(v &gt;= 2.0){
+        alertPreview.innerHTML = &#x27;🔴 &lt;b&gt;L3 強烈有感地震&lt;/b&gt;：LED 高亮爆閃，蜂鳴器切換 2500 / 2000 Hz，並推送 Discord 警報。&#x27;;
+      }else if(v &gt;= 1.5){
+        alertPreview.innerHTML = &#x27;🟠 &lt;b&gt;L2 中度有感地震&lt;/b&gt;：LED 週期閃爍，蜂鳴器以 800 / 1300 Hz 雙音交替。&#x27;;
+      }else if(v &gt;= 1.0){
+        alertPreview.innerHTML = &#x27;🟡 &lt;b&gt;L1 輕微有感地震&lt;/b&gt;：LED 呼吸燈，蜂鳴器低頻提示，若冷卻時間結束則發送 Discord。&#x27;;
+      }else{
+        alertPreview.innerHTML = &#x27;✅ &lt;b&gt;安全狀態&lt;/b&gt;：未達一級門檻，LED 與蜂鳴器關閉。&#x27;;
+      }
+    }
+    if(accelSlider){
+      accelSlider.addEventListener(&#x27;input&#x27;, renderSeismicSim);
+      document.querySelectorAll(&#x27;[data-g]&#x27;).forEach(btn =&gt; btn.addEventListener(&#x27;click&#x27;, () =&gt; {
+        accelSlider.value = btn.dataset.g;
+        renderSeismicSim();
+      }));
+      renderSeismicSim();
+    }
+
+    const fullCode = document.getElementById(&#x27;fullSeismicCode&#x27;);
+    const copyFullCode = document.getElementById(&#x27;copyFullCode&#x27;);
+    const downloadFullCode = document.getElementById(&#x27;downloadFullCode&#x27;);
+    async function copyText(txt){
+      try { await navigator.clipboard.writeText(txt); }
+      catch(e){ const ta = document.createElement(&#x27;textarea&#x27;); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand(&#x27;copy&#x27;); ta.remove(); }
+    }
+    if(copyFullCode &amp;&amp; fullCode){
+      copyFullCode.addEventListener(&#x27;click&#x27;, async () =&gt; {
+        await copyText(fullCode.textContent);
+        const old = copyFullCode.textContent;
+        copyFullCode.textContent = &#x27;已複製完整程式碼&#x27;;
+        setTimeout(() =&gt; copyFullCode.textContent = old, 1300);
+      });
+    }
+    if(downloadFullCode &amp;&amp; fullCode){
+      downloadFullCode.addEventListener(&#x27;click&#x27;, () =&gt; {
+        const blob = new Blob([fullCode.textContent], {type:&#x27;text/x-python;charset=utf-8&#x27;});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement(&#x27;a&#x27;);
+        a.href = url;
+        a.download = &#x27;main_seismic_station.py&#x27;;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+  &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+    </div>
+  </section>
+
+  <section class="code-preview" id="code">
+    <details open>
+      <summary>主程式快速檢視：main_seismic_station.py</summary>
+      <pre><code>import smbus
+import time
+import math
+import requests
+from datetime import datetime
+import RPi.GPIO as GPIO
+
+# ==============================================================================
+#  核心參數設定區
+# ==============================================================================
+# ⚠️ 請將下方字串替換為你測試成功的 Discord Webhook 網址（若無請保持原樣）
+DISCORD_WEBHOOK_URL = &quot;在這裡貼上你的_Discord_Webhook_網址&quot;
+
+# 三級震動門檻設定 (單位: g)
+THRESHOLD_L1 = 1.0  
+THRESHOLD_L2 = 1.5  
+THRESHOLD_L3 = 2.0  
+
+COOLDOWN_TIME = 7      # 警報冷卻時間 (單位: 秒)
+LED_PIN = 18             # 使用 GPIO 18 (支援硬體 PWM)
+BUZZER_PIN = 24          # 蜂鳴器使用 GPIO 24
+
+# ==============================================================================
+#  硬體初始化
+# ==============================================================================
+GPIO.setmode(GPIO.BCM)
+
+# 1. LED 初始化
+GPIO.setup(LED_PIN, GPIO.OUT)
+led_pwm = GPIO.PWM(LED_PIN, 1000)
+led_pwm.start(0)
+
+# 2. 蜂鳴器初始化
+GPIO.setup(BUZZER_PIN, GPIO.OUT)
+buzzer_pwm = GPIO.PWM(BUZZER_PIN, 2000)
+buzzer_pwm.start(0)
+
+# 3. MPU6050 I2C 初始化
+Device_Address = 0x68
+PWR_MGMT_1   = 0x6B
+ACCEL_XOUT_H = 0x3B
+
+bus = smbus.SMBus(1)
+try:
+    bus.write_byte_data(Device_Address, PWR_MGMT_1, 1) # 喚醒感測器
+    print(&quot;\033[92m[系統] ✅ MPU6050 硬體初始化成功。\033[0m&quot;)
+except OSError:
+    print(&quot;\033[91m[錯誤] ❌ 無法連線至 MPU6050，請檢查線路是否插緊。\033[0m&quot;)
+    GPIO.cleanup()
+    exit()
+
+# ==============================================================================
+#  功能函式定義
+# ==============================================================================
+def read_raw_data(addr):
+    high = bus.read_byte_data(Device_Address, addr)
+    low = bus.read_byte_data(Device_Address, addr+1)
+    value = ((high &lt;&lt; 8) | low)
+    if value &gt; 32768:
+        value = value - 65536
+    return value
+
+def send_discord_alert(accel_val, level_title):
+    if &quot;在這裡貼上你的&quot; in DISCORD_WEBHOOK_URL or not DISCORD_WEBHOOK_URL.startswith(&quot;http&quot;):
+        return
+
+    current_time_str = datetime.now().strftime(&quot;%Y-%m-%d %H:%M:%S.%f&quot;)[:-3]
+    payload = {
+        &quot;content&quot;: f&quot;🚨 **【地震觀測站警報發布】** 🚨\n&quot;
+                   f&quot;📢 **警報等級：** {level_title}\n&quot;
+                   f&quot;📅 **觸發時間：** `{current_time_str}`\n&quot;
+                   f&quot;📈 **最大合成加速度：** **{accel_val:.3f} g**\n&quot;
+                   f&quot;💡 *現場警報器與 LED 燈組已同步全力運作中！*&quot;
+    }
+    try:
+        requests.post(DISCORD_WEBHOOK_URL, json=payload, timeout=5)
+    except Exception:
+        pass # 忽略網路報錯，確保現場運作順暢
+
+# ==============================================================================
+#  主迴圈監測邏輯
+# ==============================================================================
+last_alert_time = 0
+max_pga_record = 0.0  # ✨ 優化四：紀錄本次實驗啟動以來的「地表最大加速度」
+
+print(&quot;\n=======================================================&quot;)
+print(&quot;  🌋 微型地震預警與環境監測系統 (成果發表終極版) 🌋 &quot;)
+print(&quot;=======================================================&quot;)
+print(&quot;正在即時採樣中... (欲停止監測或重設請按 Ctrl+C)\n&quot;)
+
+try:
+    while True:
+        try:
+            # 1. 讀取三個軸向的原始資料
+            acc_x = read_raw_data(ACCEL_XOUT_H) / 16384.0
+            acc_y = read_raw_data(ACCEL_XOUT_H + 2) / 16384.0
+            acc_z = read_raw_data(ACCEL_XOUT_H + 4) / 16384.0
+        except OSError:
+            print(&quot;⚠️ [警告] 訊號瞬間中斷，正在自動防護重試...&quot;, end=&#x27;\r&#x27;)
+            time.sleep(0.05)
+            continue
+        
+        # 2. 計算三軸合成空間向量大小
+        total_accel = math.sqrt(acc_x**2 + acc_y**2 + acc_z**2)
+        
+        # ✨ 優化四：如果突破歷史最高紀錄，就地更新！
+        if total_accel &gt; max_pga_record:
+            max_pga_record = total_accel
+        
+        # 3. 判斷當前震動等級與對應的「特效參數」
+        current_level = 0
+        level_text = &quot;&quot;
+        flash_period = 1.0  
+        buzzer_freq = 1000
+        led_brightness = 0
+
+        # ✨ 優化三：利用時間正弦波，為低階地震打造優雅的呼吸燈特效
+        # time.time() * 6 代表速度，透過 sin 讓數值在 0 ~ 1 之間來回起伏
+        breathing_brightness = int((math.sin(time.time() * 6) + 1) / 2 * 20) # 最高 20% 安全亮度
+
+        if total_accel &gt;= THRESHOLD_L3:
+            current_level = 3
+            level_text = &quot;🔴【三級：強烈有感地震】&quot;
+            flash_period = 0.15 # 爆閃
+            # ✨ 優化二：三級地震採用「空襲警報式」高頻連續高音
+            buzzer_freq = 2500 if (int(time.time() * 10) % 2 == 0) else 2000
+            led_brightness = 40  # 提高亮度以彰顯災情
+            
+        elif total_accel &gt;= THRESHOLD_L2:
+            current_level = 2
+            level_text = &quot;🟠【二級：中度有感地震】&quot;
+            flash_period = 0.4 
+            # ✨ 優化二：二級地震採用「救護車式」雙音頻交替切換 (逼～啵～)
+            buzzer_freq = 800 if (int(time.time() * 4) % 2 == 0) else 1300
+            led_brightness = 20
+            
+        elif total_accel &gt;= THRESHOLD_L1:
+            current_level = 1
+            level_text = &quot;🟡【一級：輕微有感地震】&quot;
+            flash_period = 1.0 
+            buzzer_freq = 440   # 溫和低沉單音
+            led_brightness = breathing_brightness # 啟用呼吸燈特效
+
+        # ✨ 優化一：終端機動態進度條美化與色彩系統
+        # 以 3.5g 為滿格 (35 格) 進行比例計算
+        bar_length = min(int(total_accel * 10), 35)
+        bar = &quot;█&quot; * bar_length + &quot;░&quot; * (35 - bar_length)
+        
+        if current_level == 3:
+            color_code = &quot;\033[91m&quot;  # 搶眼紅
+        elif current_level == 2:
+            color_code = &quot;\033[93m&quot;  # 警告橘黃
+        elif current_level == 1:
+            color_code = &quot;\033[96m&quot;  # 水藍綠
+        else:
+            color_code = &quot;\033[92m&quot;  # 安全綠
+
+        # 終端機同一行不斷刷新，同時顯示動態能量條與右側的「歷史最大紀錄保持」
+        print(f&quot;{color_code}[{bar}] 即時震度: {total_accel:.2f}g (L{current_level}) \033[0m | 🏆 \033[1;35m最高 PGA 紀錄: {max_pga_record:.2f} g\033[0m&quot;, end=&#x27;\r&#x27;)
+
+        # 4. 執行硬體反應與報警
+        if current_level &gt; 0:
+            # 針對二級與三級，實施週期性的閃爍與鳴叫
+            if current_level in [2, 3]:
+                if (time.time() % flash_period) &lt; (flash_period / 2):
+                    led_pwm.ChangeDutyCycle(led_brightness)          
+                    buzzer_pwm.ChangeFrequency(buzzer_freq)
+                    buzzer_pwm.ChangeDutyCycle(30) # 固定 30% 電流輸出避免主動式蜂鳴器破音
+                else:
+                    led_pwm.ChangeDutyCycle(0)           
+                    buzzer_pwm.ChangeDutyCycle(0)        
+            else:
+                # 一級地震直接輸出平滑的呼吸燈，並維持單音鳴叫
+                led_pwm.ChangeDutyCycle(led_brightness)
+                buzzer_pwm.ChangeFrequency(buzzer_freq)
+                buzzer_pwm.ChangeDutyCycle(10) # 輕微提示音量
+
+            # Discord 雲端推播 (含冷卻機制)
+            current_timestamp = time.time()
+            if current_timestamp - last_alert_time &gt; COOLDOWN_TIME:
+                # 在畫面上印出乾淨漂亮的警報發布觸發通知
+                print(f&quot;\n\033[1;33m🔥 [觀測站事件發布] {level_text}！數值: {total_accel:.2f} g\033[0m&quot;)
+                send_discord_alert(total_accel, level_text)
+                last_alert_time = current_timestamp
+        else:
+            # 安全無事狀態，全部歸零
+            led_pwm.ChangeDutyCycle(0)
+            buzzer_pwm.ChangeDutyCycle(0)
+            
+        time.sleep(0.04) # 稍微提高採樣率至每秒約 25 次，抓取晃動更靈敏
+
+except KeyboardInterrupt:
+    print(&quot;\n\n\033[95m[系統] 收到終止指令，正在安全下線觀測站...&quot;)
+    led_pwm.stop()
+    buzzer_pwm.stop()
+    GPIO.cleanup()
+    print(&quot;[系統] 所有硬體資源已安全釋放。最大 PGA 歷史紀錄為: {:.2f} g。再見！\033[0m&quot;.format(max_pga_record))</code></pre>
+    </details>
+  </section>
+
+  <footer>
+    <h3>統合說明</h3>
+    <p>本檔案是一個單一 HTML 統合入口，內部以兩個互動版面分別承載地震學學習回顧與 Raspberry Pi 微型地震儀成果。兩個版面可以透過外層導覽與互連按鈕彼此跳轉，也可以獨立開啟全版面瀏覽。</p>
   </footer>
 
-  <script src="assets/app.js"></script>
+  <div class="float">
+    <button title="回到頂部" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+    <button title="前往版面一" onclick="location.hash='seismology'">Ⅰ</button>
+    <button title="前往版面二" onclick="location.hash='raspberrypi'">Ⅱ</button>
+  </div>
+
+  <script>
+    const progress = document.getElementById('progress');
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const pct = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
+      progress.style.width = pct + '%';
+      const ids = ['home','bridge','seismology','raspberrypi','code'];
+      const y = window.scrollY + 120;
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        const link = document.querySelector(`.nav-links a[href="#${id}"]`);
+        if(el && y >= el.offsetTop && y < el.offsetTop + el.offsetHeight) {
+          document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+          if(link) link.classList.add('active');
+        }
+      });
+    });
+    function openFrame(id) {
+      const frame = document.getElementById(id);
+      const html = frame.getAttribute('srcdoc') || '';
+      const w = window.open('', '_blank');
+      if(!w) { alert('瀏覽器阻擋了新視窗，請允許彈出式視窗。'); return; }
+      w.document.open();
+      w.document.write(html);
+      w.document.close();
+    }
+  </script>
 </body>
 </html>
