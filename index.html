@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Raspberry Pi + MPU6050 微型地震儀互動式成果展示網頁，適合 GitHub Pages 部署與課堂展示。" />
+  <title>Raspberry Pi 微型地震儀｜互動成果展示</title>
+  <link rel="stylesheet" href="assets/styles.css" />
+</head>
+<body>
+  <header class="topbar" id="top">
+    <a class="brand" href="#top" aria-label="回到首頁">
+      <span class="brand-icon">⌁</span>
+      <span>Raspberry Pi 微型地震儀</span>
+    </a>
+    <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navMenu">☰</button>
+    <nav class="nav-menu" id="navMenu" aria-label="主要導覽">
+      <a href="#idea">先看懂</a>
+      <a href="#simulator">互動模擬</a>
+      <a href="#wiring">接線</a>
+      <a href="#steps">建置流程</a>
+      <a href="#code">程式邏輯</a>
+      <a href="#report">成果報告</a>
+      <a href="#github">部署</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero section-pad">
+      <div class="hero-text">
+        <p class="kicker">Raspberry Pi × MPU6050 × LED × 蜂鳴器 × Discord</p>
+        <h1>把「晃動」變成<br>看得見、聽得到、傳得出去的地震儀</h1>
+        <p class="hero-lead">這份網頁把你的地震儀專題改成更美觀、也更容易理解的成果展示版。老師、同學或家長不用先懂程式，也能照著「感測 → 計算 → 判斷 → 警報」看懂整套系統。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#simulator">開始互動模擬</a>
+          <a class="btn btn-secondary" href="main_seismic_station.py" download>下載 Raspberry Pi 主程式</a>
+        </div>
+      </div>
+
+      <aside class="hero-card" aria-label="目前模擬狀態">
+        <div class="status-row">
+          <span class="status-light" id="heroLight"></span>
+          <div>
+            <strong id="heroStatus">L0 安全待命</strong>
+            <small>目前網頁模擬狀態</small>
+          </div>
+        </div>
+        <div class="seismo-visual" aria-hidden="true">
+          <div class="earth"></div>
+          <div class="wave wave-a"></div>
+          <div class="wave wave-b"></div>
+          <div class="sensor-chip">MPU6050</div>
+        </div>
+        <div class="spec-grid">
+          <div><b>GPIO18</b><span>LED 警示燈</span></div>
+          <div><b>GPIO24</b><span>蜂鳴器</span></div>
+          <div><b>0x68</b><span>I2C 位址</span></div>
+          <div><b>25 Hz</b><span>採樣概念</span></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="section" id="idea">
+      <div class="section-title center">
+        <p class="kicker">One-minute Understanding</p>
+        <h2>先用 1 分鐘看懂這台地震儀</h2>
+        <p>這不是正式地震預警站，而是一個很適合教學展示的微型地震儀原型：它會量測震動、計算強度、分級，最後用燈光、聲音與 Discord 訊息做出警報。</p>
+      </div>
+
+      <div class="flow-cards">
+        <article class="flow-card">
+          <span class="num">1</span>
+          <h3>感測</h3>
+          <p>MPU6050 量到 X、Y、Z 三個方向的加速度，就像幫桌面裝上一個「震動感覺器」。</p>
+        </article>
+        <article class="flow-card">
+          <span class="num">2</span>
+          <h3>計算</h3>
+          <p>程式把三軸數值合在一起，得到合成加速度。數值越大，代表裝置晃得越明顯。</p>
+        </article>
+        <article class="flow-card">
+          <span class="num">3</span>
+          <h3>判斷</h3>
+          <p>系統用 L1、L2、L3 三個門檻判斷震動等級，避免每個小雜訊都變成警報。</p>
+        </article>
+        <article class="flow-card">
+          <span class="num">4</span>
+          <h3>警報</h3>
+          <p>超過門檻後，LED 會亮、蜂鳴器會叫，也能透過 Discord Webhook 發送警報訊息。</p>
+        </article>
+      </div>
+
+      <div class="simple-note">
+        <b>一句話版：</b>MPU6050 負責「感覺晃動」，Raspberry Pi 負責「計算和判斷」，LED、蜂鳴器、Discord 負責「提醒人」。
+      </div>
+    </section>
+
+    <section class="section simulator-section" id="simulator">
+      <div class="section-title">
+        <p class="kicker">Interactive Simulator</p>
+        <h2>互動式地震儀模擬器</h2>
+        <p>這一區可以直接拿來上台展示。先按「開始」，再拖動震動強度，或按下 L1、L2、L3 事件按鈕，觀察波形、PGA、LED、蜂鳴器和警報紀錄如何一起改變。</p>
+      </div>
+
+      <div class="sim-grid">
+        <article class="panel monitor-panel">
+          <div class="panel-header">
+            <div>
+              <h3>即時波形與 PGA</h3>
+              <p>藍線 X 軸、綠線 Y 軸、黃線 Z 軸、白線 PGA</p>
+            </div>
+            <span class="run-pill" id="runState">已暫停</span>
+          </div>
+          <canvas id="waveCanvas" width="1000" height="360" aria-label="三軸加速度與PGA波形"></canvas>
+          <div class="metric-row">
+            <div class="metric big"><span>合成 PGA</span><strong id="pgaValue">0.00 g</strong><small id="pgaHint">等待啟動</small></div>
+            <div class="metric"><span>X 軸</span><strong id="xValue">0.00</strong><small>g</small></div>
+            <div class="metric"><span>Y 軸</span><strong id="yValue">0.00</strong><small>g</small></div>
+            <div class="metric"><span>Z 軸</span><strong id="zValue">1.00</strong><small>g</small></div>
+            <div class="metric"><span>最高值</span><strong id="maxValue">0.00</strong><small>g</small></div>
+          </div>
+        </article>
+
+        <aside class="panel control-panel">
+          <div class="panel-header compact">
+            <h3>操作控制台</h3>
+            <button class="btn btn-primary small" id="toggleSim">開始</button>
+          </div>
+
+          <label class="control">
+            <span>震動強度</span>
+            <input id="ampSlider" type="range" min="0" max="3.2" step="0.01" value="0.15" />
+            <output id="ampOut">0.15 g</output>
+          </label>
+          <label class="control">
+            <span>背景雜訊</span>
+            <input id="noiseSlider" type="range" min="0" max="0.45" step="0.01" value="0.04" />
+            <output id="noiseOut">0.04 g</output>
+          </label>
+          <label class="control">
+            <span>震動方向</span>
+            <select id="axisMode">
+              <option value="horizontal">左右晃動：X/Y 較明顯</option>
+              <option value="vertical">上下跳動：Z 較明顯</option>
+              <option value="mixed">混合震動：三軸都有</option>
+            </select>
+          </label>
+
+          <div class="quick-events">
+            <button class="event-btn l1" data-event="1">L1 輕微</button>
+            <button class="event-btn l2" data-event="2">L2 中度</button>
+            <button class="event-btn l3" data-event="3">L3 強烈</button>
+          </div>
+
+          <details class="thresholds" open>
+            <summary>調整警報門檻</summary>
+            <label class="control mini"><span>L1</span><input id="l1Slider" type="range" min="0.3" max="1.8" step="0.05" value="1.0" /><output id="l1Out">1.00 g</output></label>
+            <label class="control mini"><span>L2</span><input id="l2Slider" type="range" min="0.6" max="2.5" step="0.05" value="1.5" /><output id="l2Out">1.50 g</output></label>
+            <label class="control mini"><span>L3</span><input id="l3Slider" type="range" min="0.9" max="3.2" step="0.05" value="2.0" /><output id="l3Out">2.00 g</output></label>
+            <button class="btn btn-secondary full" id="resetThresholds">恢復預設門檻</button>
+          </details>
+        </aside>
+      </div>
+
+      <div class="response-grid">
+        <article class="panel level-panel" id="levelPanel">
+          <span class="level-badge" id="levelBadge">L0</span>
+          <h3 id="levelTitle">安全待命</h3>
+          <p id="levelDesc">目前合成加速度低於 L1，LED 和蜂鳴器都不啟動。</p>
+          <div class="energy-meter"><span id="energyBar"></span></div>
+        </article>
+        <article class="panel device-panel">
+          <h3>LED 會怎麼亮？</h3>
+          <div class="led" id="ledDemo"></div>
+          <p id="ledText">Duty Cycle：0%</p>
+        </article>
+        <article class="panel device-panel">
+          <h3>蜂鳴器會怎麼叫？</h3>
+          <div class="buzzer" id="buzzerDemo"><span></span><span></span><span></span></div>
+          <p id="buzzerText">停止鳴叫</p>
+        </article>
+        <article class="panel log-panel">
+          <div class="panel-header compact">
+            <h3>事件紀錄</h3>
+            <button class="btn btn-secondary small" id="clearLog">清空</button>
+          </div>
+          <pre id="logBox">[系統] 網頁版地震儀已載入，等待開始模擬。</pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="wiring">
+      <div class="section-title">
+        <p class="kicker">Wiring Guide</p>
+        <h2>照著這樣接：硬體接線表</h2>
+        <p>這裡用最簡單的方式整理接線。實作前務必先關電源，確認腳位後再上電，避免元件或 Raspberry Pi 損壞。</p>
+      </div>
+
+      <div class="wiring-grid">
+        <article class="wiring-card highlight">
+          <h3>MPU6050 感測器</h3>
+          <p>負責量測三軸加速度。</p>
+          <ul>
+            <li><b>VCC</b> → 3.3V</li>
+            <li><b>GND</b> → GND</li>
+            <li><b>SDA</b> → GPIO2 / SDA</li>
+            <li><b>SCL</b> → GPIO3 / SCL</li>
+          </ul>
+        </article>
+        <article class="wiring-card">
+          <h3>LED 警示燈</h3>
+          <p>視覺化呈現震動等級。</p>
+          <ul>
+            <li><b>長腳正極</b> → GPIO18</li>
+            <li><b>短腳負極</b> → GND</li>
+            <li>建議串接限流電阻</li>
+          </ul>
+        </article>
+        <article class="wiring-card">
+          <h3>蜂鳴器</h3>
+          <p>用聲音提醒不同警報等級。</p>
+          <ul>
+            <li><b>正極</b> → GPIO24</li>
+            <li><b>負極</b> → GND</li>
+            <li>L2 雙音交替，L3 高頻警報</li>
+          </ul>
+        </article>
+      </div>
+
+      <div class="pin-board panel">
+        <div class="pin-board-text">
+          <h3>重點腳位快速記憶</h3>
+          <p>不用一次背完整 40 pin，只要先記住這 5 個就能完成本專題。</p>
+        </div>
+        <div class="pin-list">
+          <span>3.3V：供電給 MPU6050</span>
+          <span>GND：所有元件共地</span>
+          <span>GPIO2：SDA 資料線</span>
+          <span>GPIO3：SCL 時脈線</span>
+          <span>GPIO18 / GPIO24：LED 與蜂鳴器</span>
+        </div>
+      </div>
+
+      <div class="warning-note">
+        <b>安全提醒：</b>UART、GPIO、VCC、GND 不要接錯。尤其電源腳位接錯可能燒壞板子；LED 也建議加電阻保護。
+      </div>
+    </section>
+
+    <section class="section" id="steps">
+      <div class="section-title">
+        <p class="kicker">Build Checklist</p>
+        <h2>建置流程：做完一項就打勾</h2>
+        <p>這份清單把教材流程改成比較像「實作任務卡」的形式。勾選狀態會暫存在瀏覽器，重新整理後也會保留。</p>
+      </div>
+
+      <div class="step-tools">
+        <input type="search" id="stepSearch" placeholder="搜尋步驟，例如：SSH、Webhook、MPU6050" />
+        <button class="btn btn-secondary" id="resetChecklist">重設勾選</button>
+      </div>
+
+      <ol class="checklist" id="checklist">
+        <li data-key="uart mobaxterm serial 115200">
+          <label><input type="checkbox" data-check="s1"><span></span></label>
+          <div><h3>第一次登入 Raspberry Pi</h3><p>可用 UART 搭配 MobaXterm 進入終端機。Serial 通訊時記得選正確 COM Port，鮑率設為 115200。</p></div>
+        </li>
+        <li data-key="linux cd ls pwd reboot poweroff history tab">
+          <label><input type="checkbox" data-check="s2"><span></span></label>
+          <div><h3>會基本 Linux 指令</h3><p><code>pwd</code> 看位置、<code>ls</code> 看檔案、<code>cd</code> 切換資料夾、<code>sudo reboot</code> 重開機、<code>sudo poweroff</code> 關機。</p></div>
+        </li>
+        <li data-key="wifi nmtui ifconfig iwconfig ip">
+          <label><input type="checkbox" data-check="s3"><span></span></label>
+          <div><h3>連上 Wi‑Fi 並查 IP</h3><p>用 <code>sudo nmtui</code> 連 Wi‑Fi，再用 <code>ifconfig</code> 查 IP，之後可以改用 SSH 操作。</p></div>
+        </li>
+        <li data-key="ssh remote mobaxterm">
+          <label><input type="checkbox" data-check="s4"><span></span></label>
+          <div><h3>用 SSH 遠端控制</h3><p>電腦和 Raspberry Pi 在同一個網段時，可以用 MobaXterm 建立 SSH session，操作會更方便。</p></div>
+        </li>
+        <li data-key="breadboard led buzzer gpio18 gpio24">
+          <label><input type="checkbox" data-check="s5"><span></span></label>
+          <div><h3>接好 LED 與蜂鳴器</h3><p>LED 正極接 GPIO18，蜂鳴器正極接 GPIO24，負極都接 GND。測試時先確認會亮、會叫。</p></div>
+        </li>
+        <li data-key="discord webhook alert test">
+          <label><input type="checkbox" data-check="s6"><span></span></label>
+          <div><h3>建立 Discord Webhook</h3><p>Webhook 可以讓 Raspberry Pi 超過門檻時自動傳訊息。公開上傳 GitHub 時不要放真正的 Webhook URL。</p></div>
+        </li>
+        <li data-key="mpu6050 i2c sda scl test 0x68">
+          <label><input type="checkbox" data-check="s7"><span></span></label>
+          <div><h3>測試 MPU6050 讀值</h3><p>執行測試程式，如果終端機能連續顯示 X、Y、Z 加速度，就代表感測器與 I2C 通訊正常。</p></div>
+        </li>
+        <li data-key="main python threshold pga seismic station">
+          <label><input type="checkbox" data-check="s8"><span></span></label>
+          <div><h3>執行主程式並校正門檻</h3><p>執行 <code>python3 main_seismic_station.py</code>，觀察 LED、蜂鳴器、Discord 是否同步。若太容易觸發，就把 L1/L2/L3 門檻往上調。</p></div>
+        </li>
+      </ol>
+    </section>
+
+    <section class="section code-section" id="code">
+      <div class="section-title">
+        <p class="kicker">Code Explained Simply</p>
+        <h2>程式邏輯：用白話理解</h2>
+        <p>主程式其實可以拆成 5 件事：設定門檻、讀取感測器、計算合成加速度、依等級控制硬體、最後安全關閉 GPIO。</p>
+      </div>
+
+      <div class="explain-grid">
+        <article class="explain-card">
+          <h3>1. 設定門檻</h3>
+          <p>先定義 L1、L2、L3 三個數值。當合成加速度超過不同門檻，就進入不同警報等級。</p>
+        </article>
+        <article class="explain-card">
+          <h3>2. 讀取三軸</h3>
+          <p>MPU6050 會回傳 X、Y、Z 原始資料，程式把它換算成以 g 為單位的加速度。</p>
+        </article>
+        <article class="explain-card">
+          <h3>3. 合成 PGA</h3>
+          <p>用三軸向量長度估計整體晃動強度：X、Y、Z 任一方向晃很大，合成值都會上升。</p>
+        </article>
+        <article class="explain-card">
+          <h3>4. 控制警報</h3>
+          <p>L1 用呼吸燈與低頻提示，L2 用閃燈與雙音，L3 用快閃與高頻警報。</p>
+        </article>
+        <article class="explain-card">
+          <h3>5. 推播與冷卻</h3>
+          <p>超過門檻後送 Discord 訊息，但用 7 秒冷卻時間避免一直洗版。</p>
+        </article>
+        <article class="explain-card">
+          <h3>6. 安全下線</h3>
+          <p>按 Ctrl+C 結束時，程式會停止 PWM 並清理 GPIO，讓 LED 與蜂鳴器回到安全狀態。</p>
+        </article>
+      </div>
+
+      <div class="code-tabs panel">
+        <div class="tab-buttons" role="tablist" aria-label="程式碼片段">
+          <button role="tab" aria-selected="true" data-tab="params">門檻與腳位</button>
+          <button role="tab" aria-selected="false" data-tab="sensor">三軸讀值</button>
+          <button role="tab" aria-selected="false" data-tab="level">分級判斷</button>
+          <button role="tab" aria-selected="false" data-tab="alert">Discord 推播</button>
+        </div>
+        <article class="tab-panel active" id="tab-params">
+          <button class="copy" data-copy="codeParams">複製</button>
+          <pre><code id="codeParams">THRESHOLD_L1 = 1.0
+THRESHOLD_L2 = 1.5
+THRESHOLD_L3 = 2.0
+COOLDOWN_TIME = 7
+LED_PIN = 18
+BUZZER_PIN = 24</code></pre>
+        </article>
+        <article class="tab-panel" id="tab-sensor">
+          <button class="copy" data-copy="codeSensor">複製</button>
+          <pre><code id="codeSensor">acc_x = read_raw_data(ACCEL_XOUT_H) / 16384.0
+acc_y = read_raw_data(ACCEL_XOUT_H + 2) / 16384.0
+acc_z = read_raw_data(ACCEL_XOUT_H + 4) / 16384.0
+
+total_accel = math.sqrt(acc_x**2 + acc_y**2 + acc_z**2)</code></pre>
+        </article>
+        <article class="tab-panel" id="tab-level">
+          <button class="copy" data-copy="codeLevel">複製</button>
+          <pre><code id="codeLevel">if total_accel >= THRESHOLD_L3:
+    current_level = 3
+elif total_accel >= THRESHOLD_L2:
+    current_level = 2
+elif total_accel >= THRESHOLD_L1:
+    current_level = 1
+else:
+    current_level = 0</code></pre>
+        </article>
+        <article class="tab-panel" id="tab-alert">
+          <button class="copy" data-copy="codeAlert">複製</button>
+          <pre><code id="codeAlert">if current_timestamp - last_alert_time > COOLDOWN_TIME:
+    send_discord_alert(total_accel, level_text)
+    last_alert_time = current_timestamp</code></pre>
+        </article>
+      </div>
+    </section>
+
+    <section class="section" id="report">
+      <div class="section-title">
+        <p class="kicker">Presentation Text</p>
+        <h2>可直接放入成果報告的文字</h2>
+        <p>以下文字已調成比較正式但不艱澀的語氣，可以直接放在網頁成果報告、簡報或口頭發表稿中。</p>
+      </div>
+
+      <div class="report-grid">
+        <article class="report-card">
+          <h3>研究動機</h3>
+          <p>地震波看不見也摸不到，對初學者來說常停留在課本圖像。本專題利用 Raspberry Pi 與 MPU6050 感測器，把桌面震動轉換成即時數值、波形與警報，讓地震觀測的概念可以被實際操作與觀察。</p>
+        </article>
+        <article class="report-card">
+          <h3>系統架構</h3>
+          <p>系統分成感測、分析、反應與推播四部分。感測器讀取三軸加速度；程式計算合成加速度與最高 PGA；LED 與蜂鳴器提供現場警報；Discord Webhook 則負責雲端通知。</p>
+        </article>
+        <article class="report-card">
+          <h3>互動設計</h3>
+          <p>網頁模擬器提供震動強度、雜訊、方向與門檻調整，讓觀察者能比較上下晃、左右晃與不同震動等級的差異，也能理解門檻設定對誤報與漏報的影響。</p>
+        </article>
+        <article class="report-card">
+          <h3>限制與改良</h3>
+          <p>本系統適合教學與原型展示，但不能取代正式地震測站。後續可加入濾波、移動平均、有效震動時長、資料儲存與網頁即時串流，讓判斷更穩定。</p>
+        </article>
+      </div>
+
+      <div class="faq panel">
+        <h3>展示時可以這樣回答</h3>
+        <details><summary>為什麼靜止時 Z 軸接近 1 g？</summary><p>因為加速度計會量到重力。感測器平放時，重力多半落在 Z 軸，所以 Z 軸常接近 1 g。</p></details>
+        <details><summary>為什麼要看合成加速度？</summary><p>只看單一方向可能漏掉其他方向的晃動。合成加速度把 X、Y、Z 一起考慮，較適合做簡易警報判斷。</p></details>
+        <details><summary>為什麼需要警報冷卻時間？</summary><p>震動可能連續好幾秒，如果每次超過門檻都傳訊息，Discord 會被洗版，所以主程式設定 7 秒冷卻。</p></details>
+        <details><summary>如果太容易觸發怎麼辦？</summary><p>可以提高 L1、L2、L3 門檻，固定好感測器，或加入移動平均、低通濾波與有效震動時長。</p></details>
+      </div>
+    </section>
+
+    <section class="section github-section" id="github">
+      <div class="section-title">
+        <p class="kicker">GitHub Pages</p>
+        <h2>如何部署到 GitHub</h2>
+        <p>這份網站是純 HTML、CSS、JavaScript，不需要資料庫，也不需要後端伺服器，因此可以直接放到 GitHub Pages。</p>
+      </div>
+
+      <div class="deploy-cards">
+        <article class="deploy-card">
+          <h3>方法 A：直接上傳</h3>
+          <ol>
+            <li>建立新的 GitHub repository。</li>
+            <li>上傳 <code>index.html</code>、<code>assets</code> 資料夾、<code>main_seismic_station.py</code>、<code>README.md</code>。</li>
+            <li>進入 <b>Settings → Pages</b>。</li>
+            <li>Source 選 <b>Deploy from a branch</b>。</li>
+            <li>Branch 選 <b>main / root</b>，等待網址產生。</li>
+          </ol>
+        </article>
+        <article class="deploy-card code-card">
+          <h3>方法 B：Git 指令</h3>
+          <button class="copy" data-copy="gitCode">複製</button>
+          <pre><code id="gitCode">git init
+git add .
+git commit -m "Add Raspberry Pi seismic station website"
+git branch -M main
+git remote add origin https://github.com/你的帳號/你的repo名稱.git
+git push -u origin main</code></pre>
+        </article>
+      </div>
+
+      <div class="warning-note">
+        <b>重要：</b>GitHub Pages 只能展示網頁模擬，不能直接控制你的 Raspberry Pi 硬體。真正控制 LED、蜂鳴器與 MPU6050 的是 Raspberry Pi 本機上的 Python 程式。
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>Raspberry Pi 微型地震儀｜互動式成果展示網頁</p>
+    <a href="#top">回到最上方 ↑</a>
+  </footer>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
